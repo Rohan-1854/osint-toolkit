@@ -290,4 +290,5 @@ def rate_limit_handler(e):
     return jsonify({"error": "Rate limit exceeded. Please slow down."}), 429
 
 if __name__ == "__main__":
-    app.run(debug=False, port=5000, threaded=True, use_reloader=False)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(debug=False, port=port, threaded=True, use_reloader=False)
