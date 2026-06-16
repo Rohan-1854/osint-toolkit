@@ -1,0 +1,68 @@
+﻿{% extends "base.html" %}
+{% block title %}Phishing Detector{% endblock %}
+{% block content %}
+<div class="page-header animate-in">
+  <div class="breadcrumb"><a href="/">Home</a><span>/</span><span>Phishing Detector</span></div>
+  <h1 class="page-title">Phishing URL Detector</h1>
+  <p class="page-sub">Analyze URLs for phishing indicators using 15+ detection heuristics</p>
+</div>
+<div class="card animate-in-delay-1">
+  <div class="card-title">URL Analysis</div>
+  <div class="input-row">
+    <input class="inp" id="urlInput" placeholder="Enter URL to analyze (e.g. https://susp1c1ous-login.xyz/paypal)" />
+    <button class="btn" onclick="checkURL()">Analyze URL</button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">
+    <span style="font-size:11px;color:var(--text3)">Try examples:</span>
+    {% for url in ["https://paypa1-login.xyz/verify","https://google.com","https://amaz0n-secure.top/login","https://github.com"] %}
+    <button class="btn secondary" style="font-size:11px;padding:3px 8px" onclick="document.getElementById('urlInput').value='{{url}}'">{{url[:40]}}</button>
+    {% endfor %}
+  </div>
+</div>
+<div id="results"></div>
+<script>
+async function checkURL() {
+  const url = document.getElementById("urlInput").value.trim();
+  if (!url) { alert("Enter a URL"); return; }
+  document.getElementById("results").innerHTML = `<div class="card"><div style="color:var(--text2);font-size:13px"><span class="spinner"></span>Analyzing URL...</div></div>`;
+  const r = await fetch("/api/phishing/check", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({url}) });
+  const data = await r.json();
+  if (data.status === "error") { document.getElementById("results").innerHTML = `<div class="card"><div class="alert error">${data.error}</div></div>`; return; }
+  const d = data.data;
+  const colors = {"critical":"var(--red)","warning":"var(--yellow)","low":"var(--blue)","safe":"var(--green)"};
+  const bgColors = {"critical":"rgba(244,63,94,0.1)","warning":"rgba(251,191,36,0.1)","low":"rgba(56,189,248,0.1)","safe":"rgba(34,211,165,0.1)"};
+  const borders = {"critical":"rgba(244,63,94,0.3)","warning":"rgba(251,191,36,0.3)","low":"rgba(56,189,248,0.3)","safe":"rgba(34,211,165,0.3)"};
+  const color = colors[d.severity]; const bg = bgColors[d.severity]; const border = borders[d.severity];
+  const reasons = d.reasons.map(r => `<div class="alert warning" style="margin:4px 0">${r}</div>`).join("") || `<div class="alert success">No suspicious indicators found</div>`;
+  const features = d.features;
+  document.getElementById("results").innerHTML = `
+    <div class="card animate-in">
+      <div style="display:flex;align-items:center;gap:1.5rem;padding:1rem;background:${bg};border:1px solid ${border};border-radius:10px;margin-bottom:1rem">
+        <div style="text-align:center;min-width:80px">
+          <div style="font-size:3rem;font-weight:800;color:${color};letter-spacing:-2px">${d.score}</div>
+          <div style="font-size:11px;color:var(--text3)">Risk Score</div>
+        </div>
+        <div>
+          <div style="font-size:18px;font-weight:600;color:${color}">${d.verdict}</div>
+          <div style="font-size:13px;color:var(--text2);margin-top:4px;word-break:break-all">${features.url}</div>
+        </div>
+      </div>
+      <div class="card-title">Detection Reasons</div>
+      ${reasons}
+    </div>
+    <div class="card animate-in-delay-1">
+      <div class="card-title">URL Feature Analysis</div>
+      ${row("Domain", features.domain)}
+      ${row("TLD", tag("."+features.tld, features.suspicious_tld?"red":"green"))}
+      ${row("HTTPS", features.https ? tag("YES","green") : tag("NO","red"))}
+      ${row("URL Length", features.url_length + (features.url_length>100?" "+tag("LONG","yellow"):tag("OK","green")))}
+      ${row("Has IP Address", features.has_ip ? tag("YES","red") : tag("NO","green"))}
+      ${row("Has @ Symbol", features.has_at_symbol ? tag("YES","red") : tag("NO","green"))}
+      ${row("Hyphens in Domain", features.hyphen_count + (features.hyphen_count>2?" "+tag("SUSPICIOUS","yellow"):tag("OK","green")))}
+      ${row("Subdomain Levels", features.subdomain_count)}
+      ${row("URL Shortener", features.is_shortener ? tag("YES","red") : tag("NO","green"))}
+      ${features.suspicious_keywords.length ? row("Suspicious Keywords", features.suspicious_keywords.map(k=>tag(k,"red")).join("")) : ""}
+    </div>`;
+}
+</script>
+{% endblock %}

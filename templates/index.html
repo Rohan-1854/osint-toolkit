@@ -1,0 +1,1212 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSINT Toolkit — Cybersecurity Intelligence Platform</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #07080f;
+  --bg2: #0d0f1a;
+  --bg3: #12152a;
+  --card: rgba(13,15,26,0.95);
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0ff;
+  --text2: #8890aa;
+  --text3: #454870;
+  --cyan: #00d4ff;
+  --cyan2: #00a8cc;
+  --green: #00ff88;
+  --red: #ff4466;
+  --yellow: #ffcc00;
+  --purple: #9945ff;
+  --orange: #ff6b35;
+  --pink: #ff0099;
+  --grad1: linear-gradient(135deg, #00d4ff, #9945ff);
+  --grad2: linear-gradient(135deg, #00ff88, #00d4ff);
+  --grad3: linear-gradient(135deg, #ff4466, #ff6b35);
+  --grad4: linear-gradient(135deg, #9945ff, #ff0099);
+  --grad5: linear-gradient(135deg, #ffcc00, #ff6b35);
+  --glow-cyan: 0 0 30px rgba(0,212,255,0.3);
+  --glow-green: 0 0 30px rgba(0,255,136,0.3);
+  --glow-purple: 0 0 30px rgba(153,69,255,0.3);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: var(--bg); } ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+
+/* ── CANVAS ── */
+#bgCanvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* ── NAVBAR ── */
+.navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; background: rgba(7,8,15,0.85); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
+.nav-inner { max-width: 1400px; margin: 0 auto; padding: 0 2rem; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.nav-logo { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: -0.5px; }
+.logo-badge { width: 34px; height: 34px; background: var(--grad1); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.nav-links { display: flex; gap: 2px; }
+.nav-link { padding: 6px 14px; font-size: 13px; color: var(--text2); text-decoration: none; border-radius: 8px; transition: all 0.2s; cursor: pointer; border: none; background: none; font-family: 'Inter', sans-serif; }
+.nav-link:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+.nav-badge { background: var(--grad1); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 600; margin-left: 6px; }
+.nav-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text3); }
+.dot-live { width: 7px; height: 7px; background: var(--green); border-radius: 50%; box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.8)} }
+
+/* ── HERO ── */
+.hero { padding: 140px 2rem 80px; max-width: 1400px; margin: 0 auto; position: relative; z-index: 1; }
+.hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2); border-radius: 20px; padding: 5px 14px; font-size: 12px; color: var(--cyan); font-weight: 500; margin-bottom: 1.5rem; }
+.hero-eyebrow-dot { width: 6px; height: 6px; background: var(--cyan); border-radius: 50%; box-shadow: 0 0 8px var(--cyan); animation: pulse 2s infinite; }
+.hero h1 { font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 800; letter-spacing: -2px; line-height: 1.05; margin-bottom: 1.25rem; }
+.hero h1 .line1 { display: block; color: var(--text); }
+.hero h1 .line2 { display: block; background: var(--grad1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero-sub { font-size: 18px; color: var(--text2); max-width: 560px; line-height: 1.6; margin-bottom: 2.5rem; font-weight: 400; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 3rem; }
+.hero-stats { display: flex; gap: 2.5rem; }
+.hero-stat { text-align: center; }
+.hero-stat-num { font-size: 2rem; font-weight: 800; letter-spacing: -1px; background: var(--grad1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero-stat-label { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.hero-terminal { position: absolute; right: 2rem; top: 50%; transform: translateY(-50%); width: 380px; background: var(--bg2); border: 1px solid var(--border2); border-radius: 16px; overflow: hidden; display: none; }
+@media (min-width: 1100px) { .hero-terminal { display: block; } }
+.terminal-header { background: var(--bg3); padding: 12px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.t-dot { width: 12px; height: 12px; border-radius: 50%; }
+.terminal-body { padding: 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.8; }
+.t-prompt { color: var(--green); } .t-cmd { color: var(--text); } .t-out { color: var(--text2); } .t-highlight { color: var(--cyan); }
+
+/* ── SECTION ── */
+.section { padding: 60px 2rem; max-width: 1400px; margin: 0 auto; position: relative; z-index: 1; }
+.section-header { margin-bottom: 2rem; }
+.section-eyebrow { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+.section-title { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 700; letter-spacing: -0.5px; margin-bottom: 8px; }
+.section-sub { font-size: 14px; color: var(--text2); }
+.section-divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border2), transparent); margin: 20px 0 40px; }
+
+/* ── TOOL GRID ── */
+.tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.tool-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); cursor: default; }
+.tool-card:hover { border-color: var(--card-accent, rgba(0,212,255,0.4)); box-shadow: 0 20px 60px rgba(0,0,0,0.5), var(--card-glow, var(--glow-cyan)); transform: translateY(-4px); }
+.tool-card-header { padding: 18px 20px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tool-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.tool-info { flex: 1; }
+.tool-name { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.tool-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+.tool-badge { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 6px; white-space: nowrap; align-self: flex-start; }
+.tool-body { padding: 0 20px 20px; }
+.tool-expanded { display: none; padding: 0 20px 20px; border-top: 1px solid var(--border); margin: 0 0 0; animation: slideDown 0.3s ease; }
+.tool-expanded.active { display: block; }
+@keyframes slideDown { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── BUTTONS ── */
+.btn { border: none; border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: var(--grad1); color: #fff; }
+.btn-primary:hover { opacity: 0.9; box-shadow: var(--glow-cyan); transform: translateY(-1px); }
+.btn-outline { background: transparent; border: 1px solid var(--border2); color: var(--text2); }
+.btn-outline:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0,212,255,0.05); }
+.btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
+.btn-full { width: 100%; justify-content: center; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.btn-green { background: linear-gradient(135deg,#00ff88,#00d4aa); color: #000; font-weight: 600; }
+.btn-red { background: linear-gradient(135deg,#ff4466,#ff6b35); color: #fff; }
+.btn-purple { background: linear-gradient(135deg,#9945ff,#ff0099); color: #fff; }
+
+/* ── INPUTS ── */
+.inp { width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 13px; outline: none; transition: all 0.2s; font-family: 'Inter', sans-serif; }
+.inp:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0,212,255,0.08); }
+.inp::placeholder { color: var(--text3); }
+.inp-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.inp-row .inp { flex: 1; }
+select.inp { cursor: pointer; }
+textarea.inp { resize: vertical; min-height: 80px; }
+
+/* ── TAGS ── */
+.tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 500; margin: 2px; }
+.tag-cyan { background: rgba(0,212,255,0.1); color: var(--cyan); border: 1px solid rgba(0,212,255,0.2); }
+.tag-green { background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+.tag-red { background: rgba(255,68,102,0.1); color: var(--red); border: 1px solid rgba(255,68,102,0.2); }
+.tag-yellow { background: rgba(255,204,0,0.1); color: var(--yellow); border: 1px solid rgba(255,204,0,0.2); }
+.tag-purple { background: rgba(153,69,255,0.1); color: var(--purple); border: 1px solid rgba(153,69,255,0.2); }
+.tag-gray { background: rgba(255,255,255,0.05); color: var(--text2); border: 1px solid var(--border); }
+
+/* ── RESULTS ── */
+.result-table { width: 100%; font-size: 12px; }
+.result-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); gap: 10px; }
+.result-row:last-child { border-bottom: none; }
+.rk { color: var(--text3); flex-shrink: 0; width: 130px; font-size: 11px; }
+.rv { color: var(--text); word-break: break-all; text-align: right; flex: 1; }
+.alert-box { padding: 10px 14px; border-radius: 8px; font-size: 12px; margin: 4px 0; display: flex; gap: 8px; align-items: flex-start; }
+.alert-warn { background: rgba(255,204,0,0.05); border: 1px solid rgba(255,204,0,0.2); color: var(--yellow); }
+.alert-err { background: rgba(255,68,102,0.05); border: 1px solid rgba(255,68,102,0.2); color: var(--red); }
+.alert-ok { background: rgba(0,255,136,0.05); border: 1px solid rgba(0,255,136,0.2); color: var(--green); }
+.alert-info { background: rgba(0,212,255,0.05); border: 1px solid rgba(0,212,255,0.2); color: var(--cyan); }
+
+/* ── PROGRESS ── */
+.prog-wrap { height: 4px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.prog-bar { height: 100%; border-radius: 4px; background: var(--grad1); transition: width 0.4s; position: relative; overflow: hidden; }
+.prog-bar::after { content:''; position:absolute; inset:0; background: linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent); animation: shimmer 1.5s infinite; }
+@keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(300%)} }
+
+/* ── MOD STATUS GRID ── */
+.mod-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin: 10px 0; }
+.mod-cell { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; font-size: 11px; }
+.mod-cell.running { border-color: rgba(0,212,255,0.4); background: rgba(0,212,255,0.05); }
+.mod-cell.done { border-color: rgba(0,255,136,0.3); background: rgba(0,255,136,0.05); }
+.mod-label { color: var(--text3); margin-bottom: 3px; }
+.mod-dot { width: 6px; height: 6px; border-radius: 50%; margin: 0 auto; }
+.mod-dot.wait { background: var(--text3); }
+.mod-dot.run { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: pulse 1s infinite; }
+.mod-dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+/* ── SPINNER ── */
+.spin { display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.15); border-top-color: var(--cyan); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to{ transform: rotate(360deg); } }
+
+/* ── UPLOAD ── */
+.drop-zone { border: 2px dashed var(--border2); border-radius: 12px; padding: 2rem; text-align: center; cursor: pointer; transition: all 0.2s; }
+.drop-zone:hover, .drop-zone.drag { border-color: var(--cyan); background: rgba(0,212,255,0.04); }
+.drop-icon { font-size: 2rem; margin-bottom: 8px; opacity: 0.4; }
+
+/* ── TABLE ── */
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { text-align: left; padding: 8px 10px; color: var(--text3); border-bottom: 1px solid var(--border); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text); vertical-align: top; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* ── GRADE ── */
+.grade-big { font-size: 4rem; font-weight: 900; letter-spacing: -2px; }
+.grade-A { color: var(--green); text-shadow: 0 0 40px rgba(0,255,136,0.5); }
+.grade-B { color: var(--cyan); text-shadow: 0 0 40px rgba(0,212,255,0.5); }
+.grade-C { color: var(--yellow); text-shadow: 0 0 40px rgba(255,204,0,0.5); }
+.grade-D, .grade-F { color: var(--red); text-shadow: 0 0 40px rgba(255,68,102,0.5); }
+
+/* ── CATEGORY HEADER ── */
+.cat-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.cat-icon-big { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.cat-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.cat-count { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+/* ── PASSWORD METER ── */
+.pwd-meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 8px 0; }
+.pwd-fill { height: 100%; border-radius: 3px; transition: width 0.4s, background 0.4s; }
+
+/* ── SCORE RING ── */
+.score-ring { position: relative; width: 100px; height: 100px; flex-shrink: 0; }
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring .ring-bg { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 8; }
+.score-ring .ring-fill { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1); }
+.score-num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; letter-spacing: -1px; }
+.score-label { font-size: 10px; color: var(--text3); }
+
+/* ── FOOTER ── */
+.footer { border-top: 1px solid var(--border); padding: 3rem 2rem; text-align: center; }
+.footer-inner { max-width: 1400px; margin: 0 auto; color: var(--text3); font-size: 12px; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+.fade-up { animation: fadeUp 0.5s ease both; }
+.delay-1 { animation-delay: 0.1s; } .delay-2 { animation-delay: 0.2s; } .delay-3 { animation-delay: 0.3s; } .delay-4 { animation-delay: 0.4s; }
+code { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: rgba(0,212,255,0.08); padding: 1px 5px; border-radius: 4px; color: var(--cyan); }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<form style="display:none"><input type="password" /></form>
+<canvas id="bgCanvas"></canvas>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <div class="logo-badge">⬡</div>
+      OSINT<span style="background:var(--grad1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Toolkit</span>
+    </div>
+    <div class="nav-links">
+      <button class="nav-link" onclick="scrollTo_('#recon')">Recon</button>
+      <button class="nav-link" onclick="scrollTo_('#image')">Image Intel</button>
+      <button class="nav-link" onclick="scrollTo_('#websec')">Web Security</button>
+      <button class="nav-link" onclick="scrollTo_('#network')">Network</button>
+      <button class="nav-link" onclick="scrollTo_('#utilities')">Utilities</button>
+    <button class="nav-link" onclick="scrollTo_('#about')">About</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+  <div class="nav-status"><div class="dot-live"></div>16 modules live</div>
+  <div id="authNav" style="display:flex;align-items:center;gap:6px">
+    <a href="/login" id="loginNavBtn" style="font-size:12px;padding:6px 14px;background:linear-gradient(135deg,#00d4ff,#9945ff);border:none;border-radius:8px;color:#fff;text-decoration:none;font-weight:500;display:none">Sign In</a>
+    <div id="userNavInfo" style="display:none;align-items:center;gap:8px">
+      <div id="userNavAvatar" style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#00d4ff,#9945ff);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer" onclick="window.location.href='/settings'">?</div>
+      <span id="userNavName" style="font-size:12px;color:var(--text2)"></span>
+      <button onclick="logoutUser()" style="font-size:11px;padding:5px 10px;background:rgba(255,68,102,0.1);border:1px solid rgba(255,68,102,0.2);border-radius:6px;color:#ff4466;cursor:pointer">Sign out</button>
+    </div>
+  </div>
+</div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section style="position:relative;z-index:1">
+<div class="hero">
+  <div class="hero-eyebrow"><div class="hero-eyebrow-dot"></div>Professional Cybersecurity Toolkit</div>
+  <h1>
+    <span class="line1 fade-up">Reconnaissance.</span>
+    <span class="line2 fade-up delay-1">Intelligence. Action.</span>
+  </h1>
+  <p class="hero-sub fade-up delay-2">16 professional-grade security tools in one platform. OSINT scanning, image forensics, network analysis, and threat detection — all in your browser.</p>
+  <div class="hero-actions fade-up delay-3">
+    <button class="btn btn-primary" onclick="scrollTo_('#recon')" style="padding:12px 28px;font-size:14px">Start Scanning →</button>
+    <button class="btn btn-outline" onclick="scrollTo_('#utilities')" style="padding:12px 24px;font-size:14px">Explore Tools</button>
+  </div>
+  <div class="hero-stats fade-up delay-4">
+    <div class="hero-stat"><div class="hero-stat-num" id="hs1">0</div><div class="hero-stat-label">Modules</div></div>
+    <div class="hero-stat"><div class="hero-stat-num" id="hs2">0</div><div class="hero-stat-label">Platforms Searched</div></div>
+    <div class="hero-stat"><div class="hero-stat-num" id="hs3">0</div><div class="hero-stat-label">Security Checks</div></div>
+  </div>
+
+  <!-- Terminal decoration -->
+  <div class="hero-terminal fade-up delay-3">
+    <div class="terminal-header">
+      <div class="t-dot" style="background:#ff5f57"></div>
+      <div class="t-dot" style="background:#febc2e"></div>
+      <div class="t-dot" style="background:#28c840"></div>
+      <span style="font-size:11px;color:var(--text3);margin-left:6px;font-family:'JetBrains Mono'">osint-toolkit ~ bash</span>
+    </div>
+    <div class="terminal-body" id="terminalBody">
+      <div><span class="t-prompt">❯ </span><span class="t-cmd" id="termCmd"></span></div>
+      <div id="termOutput"></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ══════════════════════════ RECON ══════════════════════════ -->
+<section class="section" id="recon">
+  <div class="cat-header">
+    <div class="cat-icon-big" style="background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(153,69,255,0.2));border:1px solid rgba(0,212,255,0.2)">🔍</div>
+    <div><div class="cat-title">Reconnaissance</div><div class="cat-count">Domain intelligence & OSINT footprinting</div></div>
+  </div>
+  <div class="tools-grid">
+
+    <!-- OSINT SCAN -->
+    <div class="tool-card" style="--card-accent:rgba(0,212,255,0.4);--card-glow:var(--glow-cyan)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(0,212,255,0.05));border:1px solid rgba(0,212,255,0.2)">🌐</div>
+        <div class="tool-info"><div class="tool-name">OSINT Full Scan</div><div class="tool-desc">WHOIS, DNS, subdomains, emails, SSL, headers, JS secrets & ports in one shot</div></div>
+        <div class="tool-badge" style="background:rgba(0,212,255,0.1);color:var(--cyan);border:1px solid rgba(0,212,255,0.2)">8 modules</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="osintDomain" placeholder="target.com" />
+          <select class="inp" style="flex:0 0 130px" id="osintModules">
+            <option value="all">All modules</option>
+            <option value="whois,dns">WHOIS + DNS</option>
+            <option value="whois,dns,subdomains">Recon only</option>
+            <option value="ssl,headers,js">Security audit</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-full" id="osintBtn" onclick="runOSINT()">
+          <span id="osintBtnIcon">⚡</span> Launch Scan
+        </button>
+        <div id="osintModGrid" class="mod-grid hidden" style="margin-top:12px">
+          <div class="mod-cell" id="mc-whois"><div class="mod-label">WHOIS</div><div class="mod-dot wait" id="md-whois"></div></div>
+          <div class="mod-cell" id="mc-dns"><div class="mod-label">DNS</div><div class="mod-dot wait" id="md-dns"></div></div>
+          <div class="mod-cell" id="mc-subdomains"><div class="mod-label">Subdomains</div><div class="mod-dot wait" id="md-subdomains"></div></div>
+          <div class="mod-cell" id="mc-emails"><div class="mod-label">Emails</div><div class="mod-dot wait" id="md-emails"></div></div>
+          <div class="mod-cell" id="mc-ssl"><div class="mod-label">SSL</div><div class="mod-dot wait" id="md-ssl"></div></div>
+          <div class="mod-cell" id="mc-headers"><div class="mod-label">Headers</div><div class="mod-dot wait" id="md-headers"></div></div>
+          <div class="mod-cell" id="mc-js"><div class="mod-label">JS Scan</div><div class="mod-dot wait" id="md-js"></div></div>
+          <div class="mod-cell" id="mc-ports"><div class="mod-label">Ports</div><div class="mod-dot wait" id="md-ports"></div></div>
+        </div>
+        <div id="osintResults"></div>
+      </div>
+    </div>
+
+    <!-- USERNAME OSINT -->
+    <div class="tool-card" style="--card-accent:rgba(153,69,255,0.4);--card-glow:var(--glow-purple)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(153,69,255,0.2),rgba(153,69,255,0.05));border:1px solid rgba(153,69,255,0.2)">👤</div>
+        <div class="tool-info"><div class="tool-name">Username OSINT</div><div class="tool-desc">Hunt a username across 27+ platforms simultaneously — GitHub, Twitter, Reddit & more</div></div>
+        <div class="tool-badge" style="background:rgba(153,69,255,0.1);color:var(--purple);border:1px solid rgba(153,69,255,0.2)">27 sites</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="usernameInp" placeholder="username to search..." autocomplete="off" name="search_username" />
+          <button class="btn btn-purple btn-sm" id="usernameBtn" onclick="searchUsername()">Hunt</button>
+        </div>
+        <div id="usernameProg" class="hidden">
+          <div class="prog-wrap"><div class="prog-bar" id="usernamePBar" style="width:0%"></div></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px" id="usernameStatus">Checking platforms...</div>
+        </div>
+        <div id="usernameResults"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════ IMAGE INTEL ══════════════════════════ -->
+<section class="section" id="image">
+  <div class="section-divider"></div>
+  <div class="cat-header">
+    <div class="cat-icon-big" style="background:linear-gradient(135deg,rgba(255,204,0,0.2),rgba(255,107,53,0.2));border:1px solid rgba(255,204,0,0.2)">🖼️</div>
+    <div><div class="cat-title">Image Intelligence</div><div class="cat-count">EXIF metadata, steganography & forensic analysis</div></div>
+  </div>
+  <div class="tools-grid">
+
+    <!-- EXIF -->
+    <div class="tool-card" style="--card-accent:rgba(255,204,0,0.4);--card-glow:0 20px 60px rgba(255,204,0,0.15)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(255,204,0,0.2),rgba(255,107,53,0.1));border:1px solid rgba(255,204,0,0.2)">📷</div>
+        <div class="tool-info"><div class="tool-name">EXIF Extractor</div><div class="tool-desc">Extract hidden metadata from images — GPS location, camera model, timestamps, editing history</div></div>
+        <div class="tool-badge" style="background:rgba(255,204,0,0.1);color:var(--yellow);border:1px solid rgba(255,204,0,0.2)">GPS detect</div>
+      </div>
+      <div class="tool-body">
+        <div class="drop-zone" id="exifDrop" onclick="document.getElementById('exifFile').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleImgDrop(event,'exif')">
+          <div class="drop-icon">📁</div>
+          <div style="font-size:13px;color:var(--text2)">Drop image or click to upload</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px">JPG, PNG, WEBP, HEIC</div>
+        </div>
+        <input type="file" id="exifFile" accept="image/*" style="display:none" onchange="analyzeImage(this.files[0],'exif','exifResults')">
+        <div id="exifResults"></div>
+      </div>
+    </div>
+
+    <!-- STEGO -->
+    <div class="tool-card" style="--card-accent:rgba(255,0,153,0.4);--card-glow:0 20px 60px rgba(255,0,153,0.15)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(255,0,153,0.2),rgba(153,69,255,0.1));border:1px solid rgba(255,0,153,0.2)">🕵️</div>
+        <div class="tool-info"><div class="tool-name">Steganography Detector</div><div class="tool-desc">Detect hidden messages in images using LSB analysis, entropy scoring & payload extraction</div></div>
+        <div class="tool-badge" style="background:rgba(255,0,153,0.1);color:var(--pink);border:1px solid rgba(255,0,153,0.2)">LSB analysis</div>
+      </div>
+      <div class="tool-body">
+        <div class="drop-zone" id="stegoDrop" onclick="document.getElementById('stegoFile').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleImgDrop(event,'stego')">
+          <div class="drop-icon">🔬</div>
+          <div style="font-size:13px;color:var(--text2)">Drop image to analyze</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px">Detects hidden payloads</div>
+        </div>
+        <input type="file" id="stegoFile" accept="image/*" style="display:none" onchange="analyzeImage(this.files[0],'stego','stegoResults')">
+        <div id="stegoResults"></div>
+      </div>
+    </div>
+
+    <!-- REVERSE IMAGE -->
+    <div class="tool-card" style="--card-accent:rgba(255,107,53,0.4);--card-glow:0 20px 60px rgba(255,107,53,0.15)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(255,107,53,0.2),rgba(255,204,0,0.1));border:1px solid rgba(255,107,53,0.2)">🔄</div>
+        <div class="tool-info"><div class="tool-name">Reverse Image Analysis</div><div class="tool-desc">Compute perceptual hashes (MD5, SHA256, pHash, dHash) and check VirusTotal</div></div>
+        <div class="tool-badge" style="background:rgba(255,107,53,0.1);color:var(--orange);border:1px solid rgba(255,107,53,0.2)">Hash + VT</div>
+      </div>
+      <div class="tool-body">
+        <div class="drop-zone" onclick="document.getElementById('reverseFile').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleImgDrop(event,'reverse')">
+          <div class="drop-icon">🔍</div>
+          <div style="font-size:13px;color:var(--text2)">Drop image for hash analysis</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px">MD5 · SHA256 · pHash · dHash</div>
+        </div>
+        <input type="file" id="reverseFile" accept="image/*" style="display:none" onchange="analyzeImage(this.files[0],'reverse','reverseResults')">
+        <div id="reverseResults"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════ WEB SECURITY ══════════════════════════ -->
+<section class="section" id="websec">
+  <div class="section-divider"></div>
+  <div class="cat-header">
+    <div class="cat-icon-big" style="background:linear-gradient(135deg,rgba(0,255,136,0.2),rgba(0,212,255,0.2));border:1px solid rgba(0,255,136,0.2)">🛡️</div>
+    <div><div class="cat-title">Web Security</div><div class="cat-count">SSL analysis, security headers, JS secrets & phishing detection</div></div>
+  </div>
+  <div class="tools-grid">
+
+    <!-- SSL + HEADERS -->
+    <div class="tool-card" style="--card-accent:rgba(0,255,136,0.4);--card-glow:var(--glow-green)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(0,255,136,0.2),rgba(0,255,136,0.05));border:1px solid rgba(0,255,136,0.2)">🔒</div>
+        <div class="tool-info"><div class="tool-name">SSL + Headers Audit</div><div class="tool-desc">TLS certificate analysis, security headers grading A–F, server fingerprinting</div></div>
+        <div class="tool-badge" style="background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.2)">A–F grade</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="sslDomain" placeholder="domain.com" />
+          <button class="btn btn-green btn-sm" onclick="runSSLHeaders()">Audit</button>
+        </div>
+        <div id="sslResults"></div>
+      </div>
+    </div>
+
+    <!-- JS SCANNER -->
+    <div class="tool-card" style="--card-accent:rgba(255,68,102,0.4);--card-glow:0 20px 60px rgba(255,68,102,0.15)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(255,68,102,0.2),rgba(255,68,102,0.05));border:1px solid rgba(255,68,102,0.2)">⚠️</div>
+        <div class="tool-info"><div class="tool-name">JS Secrets Scanner</div><div class="tool-desc">Scan JavaScript files for leaked API keys, tokens, credentials — 15+ secret patterns</div></div>
+        <div class="tool-badge" style="background:rgba(255,68,102,0.1);color:var(--red);border:1px solid rgba(255,68,102,0.2)">15 patterns</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="jsDomain" placeholder="domain.com" />
+          <button class="btn btn-red btn-sm" onclick="runJSScan()">Scan</button>
+        </div>
+        <div id="jsResults"></div>
+      </div>
+    </div>
+
+    <!-- PHISHING -->
+    <div class="tool-card" style="--card-accent:rgba(255,107,53,0.4)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(255,107,53,0.2),rgba(255,68,102,0.1));border:1px solid rgba(255,107,53,0.2)">🎣</div>
+        <div class="tool-info"><div class="tool-name">Phishing Detector</div><div class="tool-desc">Analyze URLs for phishing indicators — IP domains, suspicious TLDs, keyword patterns</div></div>
+        <div class="tool-badge" style="background:rgba(255,107,53,0.1);color:var(--orange);border:1px solid rgba(255,107,53,0.2)">15 heuristics</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="phishUrl" placeholder="https://suspicious-site.xyz/login" />
+          <button class="btn btn-sm" style="background:var(--grad3);color:#fff" onclick="checkPhishing()">Check</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">
+          <span style="font-size:10px;color:var(--text3)">Examples:</span>
+          <button class="btn btn-outline btn-sm" style="font-size:10px;padding:2px 8px" onclick="document.getElementById('phishUrl').value='https://paypa1-login.xyz/verify'">Phishing</button>
+          <button class="btn btn-outline btn-sm" style="font-size:10px;padding:2px 8px" onclick="document.getElementById('phishUrl').value='https://google.com'">Safe</button>
+        </div>
+        <div id="phishResults"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════ NETWORK ══════════════════════════ -->
+<section class="section" id="network">
+  <div class="section-divider"></div>
+  <div class="cat-header">
+    <div class="cat-icon-big" style="background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(0,255,136,0.2));border:1px solid rgba(0,212,255,0.2)">🌐</div>
+    <div><div class="cat-title">Network Tools</div><div class="cat-count">Port scanning, IP geolocation & CVE vulnerability lookup</div></div>
+  </div>
+  <div class="tools-grid">
+
+    <!-- PORT SCANNER -->
+    <div class="tool-card" style="--card-accent:rgba(0,212,255,0.4);--card-glow:var(--glow-cyan)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(0,212,255,0.05));border:1px solid rgba(0,212,255,0.2)">⚡</div>
+        <div class="tool-info"><div class="tool-name">Port Scanner</div><div class="tool-desc">Fast multi-threaded TCP scan of 20 common ports with service identification and risk flags</div></div>
+        <div class="tool-badge" style="background:rgba(0,212,255,0.1);color:var(--cyan);border:1px solid rgba(0,212,255,0.2)">20 ports</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="portHost" placeholder="host or IP (your system only)" />
+          <button class="btn btn-primary btn-sm" onclick="scanPorts()">Scan</button>
+        </div>
+        <div id="portResults"></div>
+      </div>
+    </div>
+
+    <!-- IP GEO -->
+    <div class="tool-card" style="--card-accent:rgba(0,255,136,0.4);--card-glow:var(--glow-green)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(0,255,136,0.2),rgba(0,255,136,0.05));border:1px solid rgba(0,255,136,0.2)">📍</div>
+        <div class="tool-info"><div class="tool-name">IP Geolocation</div><div class="tool-desc">Locate any IP — country, city, ISP, ASN, proxy/VPN detection, datacenter flag</div></div>
+        <div class="tool-badge" style="background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.2)">VPN detect</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="geoIp" placeholder="8.8.8.8" />
+          <button class="btn btn-green btn-sm" onclick="geolocate()">Locate</button>
+        </div>
+        <div id="geoResults"></div>
+      </div>
+    </div>
+
+    <!-- CVE -->
+    <div class="tool-card" style="--card-accent:rgba(255,68,102,0.4)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(255,68,102,0.2),rgba(255,68,102,0.05));border:1px solid rgba(255,68,102,0.2)">🐛</div>
+        <div class="tool-info"><div class="tool-name">CVE Lookup</div><div class="tool-desc">Search NVD for CVEs by product — CVSS scores, severity ratings and patch links</div></div>
+        <div class="tool-badge" style="background:rgba(255,68,102,0.1);color:var(--red);border:1px solid rgba(255,68,102,0.2)">NVD database</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="cveQuery" placeholder="apache, nginx, wordpress..." />
+          <select class="inp" style="flex:0 0 80px" id="cveLimit"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select>
+          <button class="btn btn-red btn-sm" onclick="lookupCVE()">Search</button>
+        </div>
+        <div id="cveResults"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════ UTILITIES ══════════════════════════ -->
+<section class="section" id="utilities">
+  <div class="section-divider"></div>
+  <div class="cat-header">
+    <div class="cat-icon-big" style="background:linear-gradient(135deg,rgba(153,69,255,0.2),rgba(255,0,153,0.2));border:1px solid rgba(153,69,255,0.2)">🔧</div>
+    <div><div class="cat-title">Utilities</div><div class="cat-count">Password checker, hash cracker, QR tools</div></div>
+  </div>
+  <div class="tools-grid">
+
+    <!-- PASSWORD -->
+    <div class="tool-card" style="--card-accent:rgba(153,69,255,0.4);--card-glow:var(--glow-purple)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(153,69,255,0.2),rgba(153,69,255,0.05));border:1px solid rgba(153,69,255,0.2)">🔐</div>
+        <div class="tool-info"><div class="tool-name">Password Analyzer</div><div class="tool-desc">Entropy scoring, crack time estimation, and HaveIBeenPwned breach check (k-anonymity)</div></div>
+        <div class="tool-badge" style="background:rgba(153,69,255,0.1);color:var(--purple);border:1px solid rgba(153,69,255,0.2)">HIBP check</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="pwdInp" type="password" placeholder="Enter password..." autocomplete="new-password" name="check_password" oninput="pwdLive()" />
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('pwdInp').type=document.getElementById('pwdInp').type==='password'?'text':'password'">👁</button>
+          <button class="btn btn-purple btn-sm" onclick="checkPassword()">Check</button>
+        </div>
+        <div id="pwdMeterWrap" class="hidden">
+          <div class="pwd-meter"><div class="pwd-fill" id="pwdFill" style="width:0%"></div></div>
+          <div style="font-size:11px;color:var(--text3)" id="pwdLabel">Analyzing...</div>
+        </div>
+        <div id="pwdResults"></div>
+      </div>
+    </div>
+
+    <!-- HASH CRACKER -->
+    <div class="tool-card" style="--card-accent:rgba(0,212,255,0.4);--card-glow:var(--glow-cyan)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(0,212,255,0.05));border:1px solid rgba(0,212,255,0.2)">💀</div>
+        <div class="tool-info"><div class="tool-name">Hash Cracker</div><div class="tool-desc">Crack MD5, SHA1, SHA256, SHA512 hashes against a 800+ entry wordlist with mutations</div></div>
+        <div class="tool-badge" style="background:rgba(0,212,255,0.1);color:var(--cyan);border:1px solid rgba(0,212,255,0.2)">4 algorithms</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="hashInp" placeholder="Paste hash here..." oninput="detectHashType()" style="font-family:'JetBrains Mono',monospace;font-size:11px" />
+          <button class="btn btn-primary btn-sm" id="hashBtn" onclick="crackHash()">Crack</button>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px" id="hashTypeLabel">Auto-detects MD5 · SHA1 · SHA256 · SHA512</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
+          <button class="btn btn-outline btn-sm" style="font-size:10px;font-family:'JetBrains Mono',monospace" onclick="setHash('5f4dcc3b5aa765d61d8327deb882cf99')">MD5 demo</button>
+          <button class="btn btn-outline btn-sm" style="font-size:10px;font-family:'JetBrains Mono',monospace" onclick="setHash('cbfdac6008f9cab4083784cbd1874f76322d814')">SHA1 demo</button>
+        </div>
+        <div id="hashResults"></div>
+      </div>
+    </div>
+
+    <!-- QR CODE -->
+    <div class="tool-card" style="--card-accent:rgba(0,255,136,0.4);--card-glow:var(--glow-green)">
+      <div class="tool-card-header">
+        <div class="tool-icon" style="background:linear-gradient(135deg,rgba(0,255,136,0.2),rgba(0,255,136,0.05));border:1px solid rgba(0,255,136,0.2)">⬛</div>
+        <div class="tool-info"><div class="tool-name">QR Code Tools</div><div class="tool-desc">Generate QR codes for any text or URL, and decode QR codes from uploaded images</div></div>
+        <div class="tool-badge" style="background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.2)">Gen + Decode</div>
+      </div>
+      <div class="tool-body">
+        <div class="inp-row">
+          <input class="inp" id="qrText" placeholder="Text or URL to encode..." />
+          <button class="btn btn-green btn-sm" onclick="generateQR()">Generate</button>
+        </div>
+        <div id="qrGenResult" style="text-align:center;margin:8px 0"></div>
+        <div class="drop-zone" style="padding:1rem" onclick="document.getElementById('qrDecodeFile').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleQRDrop(event)">
+          <div style="font-size:12px;color:var(--text3)">📸 Drop QR image to decode</div>
+        </div>
+        <input type="file" id="qrDecodeFile" accept="image/*" style="display:none" onchange="decodeQR(this.files[0])">
+        <div id="qrDecodeResult" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ══════════════════════════ ABOUT ══════════════════════════ -->
+<section class="section" id="about">
+  <div class="section-divider"></div>
+  <div class="cat-header">
+    <div class="cat-icon-big" style="background:linear-gradient(135deg,rgba(153,69,255,0.2),rgba(0,212,255,0.2));border:1px solid rgba(153,69,255,0.2)">👨‍💻</div>
+    <div><div class="cat-title">About the Developer</div><div class="cat-count">The mind behind this toolkit</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:300px 1fr;gap:2rem;align-items:start;background:rgba(13,15,26,0.95);border:1px solid rgba(255,255,255,0.06);border-radius:20px;padding:2.5rem;position:relative;overflow:hidden">
+    <div style="position:absolute;top:-80px;right:-80px;width:350px;height:350px;background:radial-gradient(circle,rgba(153,69,255,0.1),transparent 70%);pointer-events:none"></div>
+    <div style="position:absolute;bottom:-80px;left:-80px;width:350px;height:350px;background:radial-gradient(circle,rgba(0,212,255,0.07),transparent 70%);pointer-events:none"></div>
+
+    <!-- Left: Photo + links -->
+    <div style="text-align:center;position:relative;z-index:1">
+      <div style="width:160px;height:160px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));padding:3px;margin:0 auto 1rem;box-shadow:0 0 50px rgba(153,69,255,0.35),0 0 100px rgba(0,212,255,0.1)">
+        <div style="width:100%;height:100%;border-radius:50%;overflow:hidden;position:relative">
+          <img src="https://github.com/Rohan-1854.png" alt="Rohan Raj"
+            style="width:100%;height:100%;object-fit:cover;display:block"
+            onerror="this.parentElement.innerHTML='<div style=width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem;background:linear-gradient(135deg,rgba(0,212,255,0.15),rgba(153,69,255,0.15))>👨‍💻</div>'">
+        </div>
+      </div>
+      <div style="position:relative;display:inline-block">
+        <div style="font-size:20px;font-weight:700;letter-spacing:-0.5px">Rohan Raj</div>
+        <div style="position:absolute;top:2px;right:-14px;width:8px;height:8px;background:var(--green);border-radius:50%;box-shadow:0 0 10px var(--green);animation:pulse 2s infinite"></div>
+      </div>
+      <div style="font-size:12px;color:var(--cyan);margin:6px 0 4px;font-family:'JetBrains Mono',monospace">Security Researcher & Developer</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:1.25rem">📍 East Champaran, Bihar, India</div>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <a href="https://github.com/Rohan-1854" target="_blank" style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:9px 14px;text-decoration:none;color:var(--text);font-size:12px;transition:all 0.2s" onmouseover="this.style.borderColor='var(--cyan)';this.style.background='rgba(0,212,255,0.06)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)';this.style.background='rgba(255,255,255,0.04)'">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          <span>github.com/Rohan-1854</span>
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" style="margin-left:auto;opacity:0.4"><path d="M3 3h10v10h-2V6.4L4.7 12.7 3.3 11.3 9.6 5H3V3z"/></svg>
+        </a>
+        <a href="https://linkedin.com/in/rohan-raj-4b8438291" target="_blank" style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:9px 14px;text-decoration:none;color:var(--text);font-size:12px;transition:all 0.2s" onmouseover="this.style.borderColor='#0077b5';this.style.background='rgba(0,119,181,0.08)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)';this.style.background='rgba(255,255,255,0.04)'">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="#0a66c2"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          <span>rohan-raj-4b8438291</span>
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" style="margin-left:auto;opacity:0.4"><path d="M3 3h10v10h-2V6.4L4.7 12.7 3.3 11.3 9.6 5H3V3z"/></svg>
+        </a>
+        <a href="mailto:rohanraj1854@gmail.com" style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:9px 14px;text-decoration:none;color:var(--text);font-size:12px;transition:all 0.2s" onmouseover="this.style.borderColor='var(--red)';this.style.background='rgba(255,68,102,0.06)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.08)';this.style.background='rgba(255,255,255,0.04)'">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+          <span>rohanraj1854@gmail.com</span>
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" style="margin-left:auto;opacity:0.4"><path d="M3 3h10v10h-2V6.4L4.7 12.7 3.3 11.3 9.6 5H3V3z"/></svg>
+        </a>
+      </div>
+
+      <!-- Stat cards -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:1.25rem">
+        <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;padding:12px">
+          <div style="font-size:22px;font-weight:800;background:var(--grad1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">16+</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px">Tools Built</div>
+        </div>
+        <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;padding:12px">
+          <div style="font-size:22px;font-weight:800;background:var(--grad2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">5+</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px">Major Projects</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Bio + skills -->
+    <div style="position:relative;z-index:1">
+      <h2 style="font-size:26px;font-weight:800;letter-spacing:-1px;line-height:1.2;margin-bottom:1.25rem">
+        Building the Future of<br>
+        <span style="background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Cybersecurity & Software Development.</span>
+      </h2>
+
+      <p style="font-size:14px;color:var(--text2);line-height:1.85;margin-bottom:1rem">
+        I'm a cybersecurity enthusiast, security researcher, and software developer from <span style="color:var(--cyan)">East Champaran, Bihar, India</span>, passionate about creating innovative tools that solve real-world security and development challenges.
+      </p>
+      <p style="font-size:14px;color:var(--text2);line-height:1.85;margin-bottom:1rem">
+        My work focuses on <span style="color:var(--text)">offensive security</span>, OSINT investigations, digital forensics, network security, and full-stack application development. Through my projects, I aim to make advanced cybersecurity concepts and tools more accessible to students, researchers, and professionals.
+      </p>
+      <p style="font-size:14px;color:var(--text2);line-height:1.85;margin-bottom:1.5rem">
+        Whether it's developing secure applications, analyzing security threats, or building custom cybersecurity tooling — I'm constantly exploring new technologies and expanding my expertise.
+      </p>
+
+      <!-- Skills grid -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+
+        <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;padding:14px">
+          <div style="font-size:10px;font-weight:600;color:var(--cyan);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:6px">
+            <div style="width:4px;height:14px;background:var(--cyan);border-radius:2px"></div>Languages
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--cyan)">›</span> C++</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--cyan)">›</span> Java</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--cyan)">›</span> Python</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--cyan)">›</span> JavaScript</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--cyan)">›</span> HTML / CSS</span>
+          </div>
+        </div>
+
+        <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;padding:14px">
+          <div style="font-size:10px;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:6px">
+            <div style="width:4px;height:14px;background:var(--green);border-radius:2px"></div>Cybersecurity
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--green)">›</span> OSINT</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--green)">›</span> Network Security</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--green)">›</span> Digital Forensics</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--green)">›</span> Vulnerability Assessment</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--green)">›</span> Security Research</span>
+          </div>
+        </div>
+
+        <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;padding:14px">
+          <div style="font-size:10px;font-weight:600;color:var(--purple);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:6px">
+            <div style="width:4px;height:14px;background:var(--purple);border-radius:2px"></div>Development
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--purple)">›</span> Flask</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--purple)">›</span> Full-Stack Dev</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--purple)">›</span> REST APIs</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--purple)">›</span> Automation Scripting</span>
+            <span style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px"><span style="color:var(--purple)">›</span> Security Tooling</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- CTA buttons -->
+      <div style="display:flex;gap:10px;margin-top:1.5rem;flex-wrap:wrap">
+        <a href="https://github.com/Rohan-1854" target="_blank" class="btn btn-primary" style="text-decoration:none;font-size:13px;padding:10px 22px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          View GitHub Profile
+        </a>
+        <a href="mailto:rohanraj1854@gmail.com" class="btn btn-outline" style="text-decoration:none;font-size:13px;padding:10px 22px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+          Get In Touch
+        </a>
+        <a href="https://linkedin.com/in/rohan-raj-4b8438291" target="_blank" class="btn btn-outline" style="text-decoration:none;font-size:13px;padding:10px 22px;border-color:rgba(0,119,181,0.4);color:#0a66c2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#0a66c2"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          Connect on LinkedIn
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div style="font-size:16px;font-weight:700;margin-bottom:8px">⬡ OSINT<span style="background:var(--grad1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Toolkit</span></div>
+    <div style="margin-bottom:8px">Built for authorized security research and education only.</div>
+    <div>⚠️ Only scan systems you own or have explicit written permission to test.</div>
+  </div>
+</footer>
+<script>
+// ── BACKGROUND CANVAS ─────────────────────────────────────────
+const canvas = document.getElementById("bgCanvas");
+const ctx    = canvas.getContext("2d");
+let W, H;
+function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+resize(); window.addEventListener("resize", resize);
+
+const pts = Array.from({length:90}, () => ({
+  x: Math.random()*1920, y: Math.random()*1080,
+  vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+  r: Math.random()*1.5+.5, a: Math.random()*.4+.1
+}));
+
+function drawBg() {
+  ctx.clearRect(0,0,W,H);
+  // Grid
+  ctx.strokeStyle = "rgba(0,212,255,0.025)";
+  ctx.lineWidth = .5;
+  for(let x=0;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // Particles + connections
+  pts.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+    if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(0,212,255,${p.a})`; ctx.fill();
+  });
+  for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+    const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y, d=Math.sqrt(dx*dx+dy*dy);
+    if(d<130){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);
+    ctx.strokeStyle=`rgba(0,212,255,${.08*(1-d/130)})`; ctx.lineWidth=.5; ctx.stroke();}
+  }
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ── HERO COUNTER ──────────────────────────────────────────────
+function cu(el, target, suffix="") {
+  let n=0, step=target/60;
+  const t=setInterval(()=>{n=Math.min(n+step,target);el.textContent=Math.round(n)+suffix;if(n>=target)clearInterval(t);},16);
+}
+setTimeout(()=>{cu(document.getElementById("hs1"),16);cu(document.getElementById("hs2"),27);cu(document.getElementById("hs3"),15,"+");},600);
+
+// ── TERMINAL ANIMATION ────────────────────────────────────────
+const demos = [
+  {cmd:"osint scan --domain hiddenvault.in", lines:["WHOIS: GoDaddy.com, LLC","DNS: 5 record types found","Subdomains: 2 discovered","SSL: TLSv1.3 — 67 days left","Headers: Grade F — 6 missing","Ports: 80/HTTP open","[✓] Report saved"]},
+  {cmd:"hash crack 5f4dcc3b5aa765d61d8327deb882cf99", lines:["Type: MD5 detected","Wordlist: 842 entries","Attempt 1/842...","[✓] CRACKED: password"]},
+  {cmd:"username hunt --query johndoe", lines:["Checking 27 platforms...","[✓] github.com/johndoe","[✓] twitter.com/johndoe","[✓] reddit.com/u/johndoe","Found on 8 platforms"]},
+];
+let demoIdx=0, lineIdx=0, charIdx=0, typing=true;
+function termTick() {
+  const demo = demos[demoIdx];
+  const cmd  = demo.cmd;
+  if(typing && charIdx<=cmd.length){
+    document.getElementById("termCmd").textContent = cmd.substring(0,charIdx++);
+    setTimeout(termTick, 40); return;
+  }
+  typing=false;
+  if(lineIdx<demo.lines.length){
+    const out = document.getElementById("termOutput");
+    const l = demo.lines[lineIdx++];
+    const div = document.createElement("div");
+    div.className = l.startsWith("[✓]") ? "t-highlight" : "t-out";
+    div.textContent = l;
+    out.appendChild(div);
+    setTimeout(termTick, 300); return;
+  }
+  setTimeout(()=>{
+    demoIdx=(demoIdx+1)%demos.length; lineIdx=0; charIdx=0; typing=true;
+    document.getElementById("termCmd").textContent="";
+    document.getElementById("termOutput").innerHTML="";
+    termTick();
+  },2500);
+}
+setTimeout(termTick, 1000);
+
+// ── HELPERS ──────────────────────────────────────────────────
+function scrollTo_(id){document.querySelector(id).scrollIntoView({behavior:"smooth",block:"start"});}
+function tag(v,cls="cyan"){return `<span class="tag tag-${cls}">${v}</span>`;}
+function rrow(k,v){return `<div class="result-row"><span class="rk">${k}</span><span class="rv">${v}</span></div>`;}
+function alertBox(msg,type="info"){return `<div class="alert-box alert-${type}">${msg}</div>`;}
+function loading(){return `<div style="color:var(--text3);font-size:12px;padding:10px 0;display:flex;align-items:center;gap:6px"><span class="spin"></span>Analyzing...</div>`;}
+
+// ── OSINT SCAN ────────────────────────────────────────────────
+function runOSINT(){
+  const domain = document.getElementById("osintDomain").value.trim();
+  const modules = document.getElementById("osintModules").value;
+  if(!domain){alert("Enter a domain");return;}
+  const btn = document.getElementById("osintBtn");
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span> Scanning...';
+  document.getElementById("osintModGrid").classList.remove("hidden");
+  document.getElementById("osintResults").innerHTML="";
+  document.querySelectorAll(".mod-dot").forEach(d=>{d.className="mod-dot wait";});
+  document.querySelectorAll(".mod-cell").forEach(c=>{c.className="mod-cell";});
+  const token = localStorage.getItem("access_token") || "";
+  const es = new EventSource(`/api/osint/scan?domain=${encodeURIComponent(domain)}&modules=${modules}&token=${encodeURIComponent(token)}`);
+  es.addEventListener("module_start", e=>{
+    const {module:m} = JSON.parse(e.data);
+    const d=document.getElementById(`md-${m}`), c=document.getElementById(`mc-${m}`);
+    if(d){d.className="mod-dot run";} if(c){c.className="mod-cell running";}
+  });
+  es.addEventListener("module_done", e=>{
+    const {module:m, data:d} = JSON.parse(e.data);
+    const dot=document.getElementById(`md-${m}`), cell=document.getElementById(`mc-${m}`);
+    if(dot){dot.className="mod-dot ok";} if(cell){cell.className="mod-cell done";}
+    renderOSINTResult(m, d);
+  });
+  es.addEventListener("complete", ()=>{
+    es.close(); btn.disabled=false; btn.innerHTML='<span>⚡</span> Launch Scan';
+  });
+  es.onerror=()=>{es.close(); btn.disabled=false; btn.innerHTML='<span>⚡</span> Launch Scan';};
+}
+
+function renderOSINTResult(mod, data){
+  const res = document.getElementById("osintResults");
+  let html="";
+  const s = data.status==="success";
+  if(mod==="whois"&&s){const d=data.data;
+    html=`<div style="margin-top:10px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:1px">WHOIS</div>${rrow("Registrar",d.registrar||"N/A")}${rrow("Created",d.creation_date||"N/A")}${rrow("Expires",d.expiration_date||"N/A")}${rrow("Org",d.org||"N/A")}</div>`;
+  } else if(mod==="dns"&&s){
+    const rows=Object.entries(data.data).map(([k,v])=>rrow(k,v.map(r=>tag(r)).join(""))).join("");
+    html=`<div style="margin-top:6px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:1px">DNS Records</div>${rows}</div>`;
+  } else if(mod==="subdomains"&&s){
+    const d=data.data; const items=d.brute_force.map(r=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px"><span style="color:var(--text2)">${r.subdomain}</span>${tag(r.ip,"green")}</div>`).join("");
+    html=`<div style="margin-top:6px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Subdomains (${d.total_unique})</div>${items||`<span style="color:var(--text3);font-size:12px">None found</span>`}</div>`;
+  } else if(mod==="ssl"&&s){const d=data.data;
+    const dl=d.days_left; const dc=dl>60?"green":dl>30?"yellow":"red";
+    html=`<div style="margin-top:6px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:1px">SSL</div>${rrow("Valid",d.valid?tag("YES","green"):tag("NO","red"))}${rrow("Version",tag(d.version,"cyan"))}${rrow("Expires",d.expires)}${rrow("Days left",tag(dl+" days",dc))}${(d.warnings||[]).map(w=>alertBox(w,"warn")).join("")}</div>`;
+  } else if(mod==="headers"&&s){const d=data.data;
+    const gc=d.grade.startsWith("A")?"A":d.grade; const gcls={"A":"green","B":"cyan","C":"yellow","D":"red","F":"red"}[gc]||"red";
+    html=`<div style="margin-top:6px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Security Headers</div><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div class="grade-big grade-${gc}" style="font-size:2.5rem">${d.grade}</div><div style="font-size:12px;color:var(--text2)">${d.score}/${d.score+d.missing.length} headers</div></div>${d.missing.slice(0,3).map(m=>alertBox(`Missing: ${m.header}`,"warn")).join("")}${(d.warnings||[]).map(w=>alertBox(w,"warn")).join("")}</div>`;
+  } else if(mod==="js"&&s){const d=data.data;
+    html=`<div style="margin-top:6px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:1px">JS Scanner (${d.js_files_scanned} files)</div>${d.findings.length?d.findings.map(f=>alertBox(`${f.type}: <code>${f.match.substring(0,50)}</code>`,"err")).join(""):alertBox("No secrets found in JS files","ok")}</div>`;
+  } else if(mod==="ports"&&s){const d=data.data;
+    html=`<div style="margin-top:6px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:1px">Ports (${d.total_open} open)</div>${d.open_ports.map(p=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px">${tag(p.port,"cyan")} <span style="color:var(--text2)">${p.service}</span>${p.risky?tag("RISKY","red"):""}</div>`).join("")||alertBox("No open ports","ok")}</div>`;
+  }
+  if(html) res.innerHTML+=html;
+}
+
+// ── USERNAME ──────────────────────────────────────────────────
+async function searchUsername(){
+  const u=document.getElementById("usernameInp").value.trim();
+  if(!u){alert("Enter a username");return;}
+  const btn=document.getElementById("usernameBtn");
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  document.getElementById("usernameProg").classList.remove("hidden");
+  document.getElementById("usernameResults").innerHTML="";
+  let pct=0; const iv=setInterval(()=>{pct=Math.min(pct+1.5,88);document.getElementById("usernamePBar").style.width=pct+"%";},300);
+  const r=await authFetch("/api/username/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u})});
+  const data=await r.json(); clearInterval(iv);
+  document.getElementById("usernamePBar").style.width="100%";
+  document.getElementById("usernameStatus").textContent=`Done — checked ${data.data.total_checked} platforms`;
+  const d=data.data;
+  let html=`<div style="margin-top:12px"><div style="font-size:12px;color:var(--text2);margin-bottom:8px">${tag(d.total_found+" found","green")} out of ${tag(d.total_checked+" checked","gray")}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px">`;
+  d.found.forEach(p=>{html+=`<a href="${p.url}" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.15);border-radius:8px;padding:7px 10px;text-decoration:none;font-size:12px;color:var(--text);transition:all 0.2s" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='rgba(0,255,136,0.15)'"><div style="width:6px;height:6px;background:var(--green);border-radius:50%;flex-shrink:0"></div>${p.platform}</a>`;});
+  html+="</div></div>";
+  document.getElementById("usernameResults").innerHTML=html;
+  btn.disabled=false; btn.textContent="Hunt";
+}
+
+// ── IMAGE TOOLS ───────────────────────────────────────────────
+function handleImgDrop(e, tool){
+  e.preventDefault(); e.currentTarget.classList.remove("drag");
+  analyzeImage(e.dataTransfer.files[0], tool, tool+"Results");
+}
+async function analyzeImage(file, tool, resultId){
+  if(!file)return;
+  document.getElementById(resultId).innerHTML=loading();
+  const fd=new FormData(); fd.append("file",file); fd.append("tool",tool);
+  const r=await authFetch("/api/image/upload",{method:"POST",body:fd});
+  const data=await r.json();
+  if(data.status==="error"){document.getElementById(resultId).innerHTML=alertBox(data.error,"err");return;}
+  let html="";
+  const d=data.data;
+  if(tool==="exif"){
+    const basic=Object.entries(d.basic).map(([k,v])=>rrow(k,v)).join("");
+    const gps=d.gps?`<div style="margin:6px 0">${alertBox(`📍 GPS: <a href="${d.gps.maps_url}" target="_blank" style="color:var(--yellow)">${d.gps.latitude}, ${d.gps.longitude} — View on Maps</a>`,"warn")}</div>`:"";
+    const warns=(d.warnings||[]).filter(w=>!w.includes("GPS")).map(w=>alertBox(w,"warn")).join("");
+    const exifCount=Object.keys(d.exif).length;
+    html=`<div style="margin-top:10px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)">${basic}${gps}${warns}${exifCount?`<div style="font-size:11px;color:var(--text3);margin-top:6px">${exifCount} EXIF tags found</div>`:""}</div>`;
+  } else if(tool==="stego"){
+    const sc=d.risk_score>=5?"red":d.risk_score>=3?"yellow":"green";
+    const circumference=2*Math.PI*38; const offset=circumference*(1-d.risk_score/10);
+    const colors={"red":"#ff4466","yellow":"#ffcc00","green":"#00ff88"};
+    html=`<div style="margin-top:10px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <div class="score-ring"><svg viewBox="0 0 96 96" width="80" height="80"><circle class="ring-bg" cx="48" cy="48" r="38"/><circle class="ring-fill" cx="48" cy="48" r="38" stroke="${colors[sc]}" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"/></svg><div class="score-num" style="color:${colors[sc]}">${d.risk_score}<div class="score-label">/10</div></div></div>
+        <div><div style="font-size:16px;font-weight:700;color:var(--${sc==="red"?"red":sc==="yellow"?"yellow":"green"})">${d.verdict.toUpperCase().replace("_"," ")}</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Steganography Risk</div></div>
+      </div>
+      ${rrow("Entropy",d.entropy.overall)}${rrow("LSB Ratio",d.lsb.ones_ratio)}
+      ${(d.findings||[]).map(f=>alertBox(f,"warn")).join("")}
+      ${d.hidden_text?alertBox(`Hidden text: <code>${d.hidden_text}</code>`,"err"):""}
+    </div>`;
+  } else if(tool==="reverse"){
+    const vt=d.virustotal;
+    const vtHtml=vt.status==="skipped"?alertBox(vt.reason,"info"):vt.malicious>0?alertBox(`VirusTotal: ${vt.malicious}/${vt.total} engines flagged as malicious!`,"err"):alertBox("VirusTotal: No threats detected","ok");
+    html=`<div style="margin-top:10px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)">${rrow("MD5",`<code>${d.hashes.md5}</code>`)}${rrow("SHA256",`<code>${d.hashes.sha256.substring(0,32)}...</code>`)}${rrow("pHash",`<code>${d.perceptual_hashes.phash}</code>`)}${vtHtml}<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><a href="https://lens.google.com/" target="_blank" class="btn btn-outline btn-sm" style="font-size:11px">Google Lens</a><a href="https://tineye.com" target="_blank" class="btn btn-outline btn-sm" style="font-size:11px">TinEye</a><a href="https://yandex.com/images/" target="_blank" class="btn btn-outline btn-sm" style="font-size:11px">Yandex</a></div></div>`;
+  }
+  document.getElementById(resultId).innerHTML=html;
+}
+
+// ── SSL + HEADERS ─────────────────────────────────────────────
+async function runSSLHeaders(){
+  const domain=document.getElementById("sslDomain").value.trim();
+  if(!domain)return;
+  document.getElementById("sslResults").innerHTML=loading();
+  const _tk=localStorage.getItem("access_token")||"";
+  const es=new EventSource(`/api/osint/scan?domain=${encodeURIComponent(domain.replace(/^https?:\/\//,"").split("/")[0])}&modules=ssl,headers&token=${encodeURIComponent(_tk)}`);
+  document.getElementById("sslResults").innerHTML="";
+  es.addEventListener("module_done",e=>{
+    const {module:m,data:d}=JSON.parse(e.data);
+    let html="";
+    if(m==="ssl"&&d.status==="success"){const x=d.data;const dl=x.days_left;const dc=dl>60?"green":dl>30?"yellow":"red";
+      html=`<div style="margin-top:8px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">SSL Certificate</div>${rrow("Status",x.valid?tag("VALID","green"):tag("INVALID","red"))}${rrow("TLS",tag(x.version,"cyan"))}${rrow("Expires",x.expires+" ("+dl+" days)")}${rrow("Issuer",x.issuer?.organizationName||"N/A")}${(x.warnings||[]).map(w=>alertBox(w,"warn")).join("")}</div>`;
+    } else if(m==="headers"&&d.status==="success"){const x=d.data;const gc=x.grade.startsWith("A")?"A":x.grade;
+      const missing=x.missing.map(h=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px"><span style="color:var(--text2)">${h.header}</span>${tag(h.severity,h.severity==="high"?"red":"yellow")}</div>`).join("");
+      html=`<div style="margin-top:6px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><div class="grade-big grade-${gc}" style="font-size:2.5rem">${x.grade}</div><div><div style="font-size:14px;font-weight:600">${x.score}/${x.score+x.missing.length} headers</div><div style="font-size:11px;color:var(--text3)">Security score</div></div></div>${missing}${(x.warnings||[]).map(w=>alertBox(w,"warn")).join("")}</div>`;
+    }
+    if(html) document.getElementById("sslResults").innerHTML+=html;
+  });
+  es.addEventListener("complete",()=>es.close());
+  es.onerror=()=>es.close();
+}
+
+// ── JS SCANNER ────────────────────────────────────────────────
+async function runJSScan(){
+  const domain=document.getElementById("jsDomain").value.trim();
+  if(!domain)return;
+  document.getElementById("jsResults").innerHTML=loading();
+  const _tk=localStorage.getItem("access_token")||"";
+  const _tk2=localStorage.getItem("access_token")||"";
+  const es=new EventSource(`/api/osint/scan?domain=${encodeURIComponent(domain.replace(/^https?:\/\//,"").split("/")[0])}&modules=js&token=${encodeURIComponent(_tk2)}`);
+  es.addEventListener("module_done",e=>{
+    const {data:d}=JSON.parse(e.data);
+    if(d.status==="success"){const x=d.data;
+      document.getElementById("jsResults").innerHTML=`<div style="margin-top:8px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3);margin-bottom:8px">${x.js_files_scanned} files scanned</div>${x.findings.length?x.findings.map(f=>`<div class="alert-box alert-err" style="margin:4px 0;flex-direction:column;align-items:flex-start"><div style="font-weight:600">${f.type}</div><code style="margin-top:4px">${f.match.substring(0,70)}</code></div>`).join(""):alertBox("No secrets found — clean!","ok")}</div>`;
+    }
+    es.close();
+  });
+  es.onerror=()=>es.close();
+}
+
+// ── PHISHING ──────────────────────────────────────────────────
+async function checkPhishing(){
+  const url=document.getElementById("phishUrl").value.trim();
+  if(!url)return;
+  document.getElementById("phishResults").innerHTML=loading();
+  const r=await authFetch("/api/phishing/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+  const data=await r.json();
+  if(data.status==="error"){document.getElementById("phishResults").innerHTML=alertBox(data.error,"err");return;}
+  const d=data.data;
+  const sc=d.severity==="critical"?"red":d.severity==="warning"?"yellow":d.severity==="low"?"cyan":"green";
+  const circumference=2*Math.PI*38; const offset=circumference*(1-d.score/100);
+  const colors={"red":"#ff4466","yellow":"#ffcc00","cyan":"#00d4ff","green":"#00ff88"};
+  const reasons=d.reasons.map(r=>alertBox(r,"warn")).join("")||alertBox("No suspicious indicators found","ok");
+  document.getElementById("phishResults").innerHTML=`<div style="margin-top:8px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+      <div class="score-ring"><svg viewBox="0 0 96 96" width="70" height="70"><circle class="ring-bg" cx="48" cy="48" r="38"/><circle class="ring-fill" cx="48" cy="48" r="38" stroke="${colors[sc]}" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"/></svg><div class="score-num" style="color:${colors[sc]};font-size:18px">${d.score}<div class="score-label">risk</div></div></div>
+      <div><div style="font-size:15px;font-weight:700;color:var(--${sc})">${d.verdict}</div><div style="font-size:11px;color:var(--text3);margin-top:2px">${d.features.domain}</div></div>
+    </div>${reasons}</div>`;
+}
+
+// ── PORTS ─────────────────────────────────────────────────────
+async function scanPorts(){
+  const host=document.getElementById("portHost").value.trim();
+  if(!host)return;
+  document.getElementById("portResults").innerHTML=loading();
+  const r=await authFetch("/api/ports/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({host})});
+  const data=await r.json();
+  if(data.status==="success"){const d=data.data;
+    document.getElementById("portResults").innerHTML=`<div style="margin-top:8px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="font-size:11px;color:var(--text3);margin-bottom:8px">${d.total_open} open ports on ${d.resolved_ip||host}</div>${d.open_ports.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px">${tag(p.port,"cyan")}<span style="color:var(--text2)">${p.service}</span>${p.risky?tag("RISKY","red"):tag("open","green")}</div>`).join("")||alertBox("No open ports found","ok")}${d.warnings.map(w=>alertBox(w,"warn")).join("")}</div>`;
+  } else { document.getElementById("portResults").innerHTML=alertBox(data.error,"err"); }
+}
+
+// ── GEO ───────────────────────────────────────────────────────
+async function geolocate(){
+  const ip=document.getElementById("geoIp").value.trim();
+  if(!ip)return;
+  document.getElementById("geoResults").innerHTML=loading();
+  const r=await authFetch("/api/ip/geolocate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ip})});
+  const data=await r.json();
+  if(data.status==="success"){const d=data.data;
+    document.getElementById("geoResults").innerHTML=`<div style="margin-top:8px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)">${rrow("Location",`${d.city}, ${d.region}, ${d.country}`)}${rrow("ISP",d.isp)}${rrow("ASN",d.asn)}${rrow("Proxy/VPN",d.is_proxy?tag("YES","red"):tag("NO","green"))}${rrow("Datacenter",d.is_hosting?tag("YES","yellow"):tag("NO","green"))}<a href="${d.maps_url}" target="_blank" class="btn btn-outline btn-sm" style="margin-top:8px;font-size:11px">📍 View on Maps</a>${(d.warnings||[]).map(w=>alertBox(w,"warn")).join("")}</div>`;
+  } else { document.getElementById("geoResults").innerHTML=alertBox(data.error,"err"); }
+}
+
+// ── CVE ───────────────────────────────────────────────────────
+async function lookupCVE(){
+  const kw=document.getElementById("cveQuery").value.trim();
+  const lim=document.getElementById("cveLimit").value;
+  if(!kw)return;
+  document.getElementById("cveResults").innerHTML=loading();
+  const r=await authFetch("/api/cve/lookup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keyword:kw,limit:parseInt(lim)})});
+  const data=await r.json();
+  if(data.status==="success"){const d=data.data;
+    const rows=d.cves.map(c=>{const sc=c.severity==="CRITICAL"?"red":c.severity==="HIGH"?"yellow":"cyan";return`<tr><td><a href="${c.url}" target="_blank" style="color:var(--cyan);font-family:'JetBrains Mono',monospace;font-size:11px">${c.id}</a></td><td>${tag(c.severity||"N/A",sc)}</td><td style="color:var(--text2)">${c.score||"N/A"}</td><td style="color:var(--text3);font-size:11px">${c.description.substring(0,60)}...</td></tr>`;}).join("");
+    document.getElementById("cveResults").innerHTML=`<div style="margin-top:8px;overflow-x:auto"><div style="font-size:11px;color:var(--text3);margin-bottom:8px">${d.total_found} total — ${tag(d.critical+" critical","red")} ${tag(d.high+" high","yellow")}</div><table><thead><tr><th>CVE ID</th><th>Severity</th><th>Score</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  } else { document.getElementById("cveResults").innerHTML=alertBox(data.error,"err"); }
+}
+
+// ── PASSWORD ──────────────────────────────────────────────────
+function pwdLive(){
+  const pwd=document.getElementById("pwdInp").value;
+  const wrap=document.getElementById("pwdMeterWrap");
+  if(!pwd){wrap.classList.add("hidden");return;}
+  wrap.classList.remove("hidden");
+  const score=Math.min(4,[pwd.length>=8,/[A-Z]/.test(pwd),/[0-9]/.test(pwd),/[^a-zA-Z0-9]/.test(pwd),pwd.length>=16].filter(Boolean).length);
+  const pct=(score/4)*100;
+  const clrs=["#ff4466","#ff4466","#ffcc00","#00ff88","#00ff88"];
+  const lbls=["Very Weak","Weak","Fair","Strong","Very Strong"];
+  document.getElementById("pwdFill").style.width=pct+"%";
+  document.getElementById("pwdFill").style.background=clrs[score];
+  document.getElementById("pwdLabel").textContent=lbls[score]+" — "+pwd.length+" chars";
+  document.getElementById("pwdLabel").style.color=clrs[score];
+}
+async function checkPassword(){
+  const pwd=document.getElementById("pwdInp").value;
+  if(!pwd)return;
+  document.getElementById("pwdResults").innerHTML=loading();
+  const r=await authFetch("/api/password/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pwd})});
+  const data=await r.json();
+  const d=data.data; const s=d.strength;
+  const clr={"red":"var(--red)","yellow":"var(--yellow)","green":"var(--green)","white":"var(--text)"}[s.color||"white"];
+  const breach=d.breach;
+  const bHtml=breach.breached===true?alertBox(`🔴 BREACHED ${breach.count.toLocaleString()} times — change this password now!`,"err"):breach.breached===false?alertBox("✅ Not found in any known data breaches","ok"):alertBox("Could not check breach status","info");
+  const pats=(d.patterns||[]).map(p=>alertBox(p,"warn")).join("");
+  const sugg=(s.feedback?.suggestions||[]).map(x=>`<div style="font-size:12px;color:var(--text2);padding:3px 0">→ ${x}</div>`).join("");
+  document.getElementById("pwdResults").innerHTML=`<div style="margin-top:8px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-size:18px;font-weight:700;color:${clr}">${s.label||"N/A"}</div>${tag(d.length+" chars","gray")}</div>${bHtml}${pats}${s.crack_online?`<div style="margin-top:6px">${rrow("Crack (online)",s.crack_online)}${rrow("Crack (offline)",s.crack_offline||"N/A")}</div>`:""}${sugg}</div>`;
+}
+
+// ── HASH ──────────────────────────────────────────────────────
+function setHash(h){document.getElementById("hashInp").value=h;detectHashType();}
+async function detectHashType(){
+  const h=document.getElementById("hashInp").value.trim();
+  if(!h)return;
+  const r=await authFetch("/api/hash/detect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hash:h})});
+  const d=await r.json();
+  document.getElementById("hashTypeLabel").innerHTML=`Detected: ${tag(d.type,"cyan")} (${h.length} chars)`;
+}
+async function crackHash(){
+  const h=document.getElementById("hashInp").value.trim();
+  if(!h)return;
+  const btn=document.getElementById("hashBtn");
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>';
+  document.getElementById("hashResults").innerHTML=`<div class="prog-wrap"><div class="prog-bar" style="width:100%"></div></div><div style="font-size:11px;color:var(--text3);margin-top:4px">Trying wordlist...</div>`;
+  const r=await authFetch("/api/hash/crack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hash:h})});
+  const data=await r.json(); const d=data.data;
+  btn.disabled=false; btn.textContent="Crack";
+  if(d.cracked){
+    document.getElementById("hashResults").innerHTML=`<div style="margin-top:8px;padding:16px;background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.2);border-radius:10px;text-align:center"><div style="font-size:1.5rem;margin-bottom:6px">🔓</div><div style="font-size:15px;font-weight:700;color:var(--green);margin-bottom:8px">Cracked!</div><code style="font-size:16px;color:var(--green)">${d.plaintext}</code><div style="font-size:11px;color:var(--text3);margin-top:8px">${d.hash_type} — ${d.attempts} attempts</div></div>`;
+  } else {
+    document.getElementById("hashResults").innerHTML=`<div style="margin-top:8px;padding:12px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px solid var(--border);text-align:center"><div style="font-size:1.2rem;margin-bottom:4px">🔒</div><div style="font-size:13px;font-weight:600;color:var(--text2)">Not cracked</div><div style="font-size:11px;color:var(--text3);margin-top:4px">Tried ${d.wordlist_size} passwords — not in wordlist</div></div>`;
+  }
+}
+
+// ── QR ────────────────────────────────────────────────────────
+async function generateQR(){
+  const text=document.getElementById("qrText").value.trim();
+  if(!text)return;
+  document.getElementById("qrGenResult").innerHTML=`<span class="spin"></span>`;
+  const r=await authFetch("/api/qr/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+  const data=await r.json();
+  if(data.status==="success"){
+    document.getElementById("qrGenResult").innerHTML=`<img src="data:image/png;base64,${data.data.image_b64}" style="border-radius:10px;border:1px solid var(--border);max-width:160px"><div style="margin-top:6px"><a href="data:image/png;base64,${data.data.image_b64}" download="qrcode.png" class="btn btn-green btn-sm" style="font-size:11px">⬇ Download</a></div>`;
+  }
+}
+function handleQRDrop(e){e.preventDefault();e.currentTarget.classList.remove("drag");decodeQR(e.dataTransfer.files[0]);}
+async function decodeQR(file){
+  if(!file)return;
+  document.getElementById("qrDecodeResult").innerHTML=loading();
+  const fd=new FormData(); fd.append("file",file);
+  const r=await authFetch("/api/qr/decode",{method:"POST",body:fd});
+  const data=await r.json();
+  if(data.status==="success"){
+    const dec=data.data.decoded;
+    document.getElementById("qrDecodeResult").innerHTML=dec&&dec.length?dec.map(d=>`${alertBox(`${tag(d.type,"cyan")} <code>${d.text}</code>`,"ok")}`).join(""):alertBox(data.data.note||"No QR code found","warn");
+  } else { document.getElementById("qrDecodeResult").innerHTML=alertBox(data.error,"err"); }
+}
+</script>
+<script>
+// ── AUTH MANAGEMENT ────────────────────────────────────────────
+function getToken(){ return localStorage.getItem("access_token"); }
+
+function checkAuth(){
+  const token = getToken();
+  const user  = JSON.parse(localStorage.getItem("user")||"{}");
+  if(token && user.username){
+    document.getElementById("loginNavBtn").style.display="none";
+    const userInfo = document.getElementById("userNavInfo");
+    userInfo.style.display="flex";
+    document.getElementById("userNavName").textContent = user.username;
+    document.getElementById("userNavAvatar").textContent = user.username[0].toUpperCase();
+  } else {
+    document.getElementById("loginNavBtn").style.display="block";
+    document.getElementById("userNavInfo").style.display="none";
+  }
+}
+
+async function logoutUser(){
+  const token = getToken();
+  if(token) await fetch("/api/auth/logout",{method:"POST",headers:{"Authorization":"Bearer "+token}}).catch(()=>{});
+  localStorage.clear();
+  window.location.href="/login";
+}
+
+function authFetch(url, options={}){
+  const token = getToken();
+  if(token){
+    options.headers = options.headers || {};
+    options.headers["Authorization"] = "Bearer " + token;
+  }
+  return fetch(url, options).then(async r => {
+    if(r.status === 401){
+      const d = await r.json();
+      if(d.redirect) window.location.href = d.redirect;
+    }
+    return r;
+  });
+}
+
+checkAuth();
+// Clear any browser-autofilled security-sensitive fields
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    const u = document.getElementById("usernameInp");
+    const p = document.getElementById("pwdInp");
+    if(u) u.value = "";
+    if(p) p.value = "";
+  }, 100);
+});
+
+// Auth token is passed via URL param for EventSource, and via headers for regular fetch
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
