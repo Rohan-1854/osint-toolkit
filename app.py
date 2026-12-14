@@ -1,293 +1,434 @@
-from flask import Flask, render_template, request, jsonify, Response, redirect, url_for
-from flask_cors import CORS
-from flask_jwt_extended import JWTManager, jwt_required, get_jwt, decode_token
+import json
+import logging
+import os
+import re
+import tempfile
+import time
+
+from flask import Flask, Response, g, jsonify, redirect, render_template, request, stream_with_context, url_for
+from flask_jwt_extended import JWTManager
 from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
-from models import db, bcrypt, User, ScanHistory
-from auth import auth_bp, jwt_blocklist
-from utils.validator import (validate_domain, validate_url, validate_ip,
-                              validate_hash, validate_username_query, validate_text)
-import json, os, re, time
-from werkzeug.utils import secure_filename
-from datetime import timedelta
-from modules import (
-    whois_lookup, dns_enum, subdomain_enum, email_harvest,
-    ssl_analyzer, headers_analyzer, password_checker,
-    ip_geolocate, js_scanner, port_scanner, cve_lookup,
-    exif_extractor, stego_detector, reverse_image,
-    username_osint, phishing_detector, qr_tools, hash_cracker
-)
+from PIL import Image, UnidentifiedImageError
+from sqlalchemy import text
+from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-from dotenv import load_dotenv
-load_dotenv()
+import jobs
+from auth import auth_bp, purge_expired_tokens
+from config import IS_PRODUCTION, IS_TESTING, load_app_config
+from models import ScanHistory, TokenBlocklist, bcrypt, db, upgrade_schema
+from modules import (cve_lookup, exif_extractor, hash_cracker, ip_geolocate, password_checker, phishing_detector,
+                     port_scanner, qr_tools, reverse_image, stego_detector, username_osint)
+from modules.pdf_report import build_pdf
+from security import login_required, rate_limit_key, scans_today
+from utils.net import UnsafeTargetError, assert_public_host
+from utils.validator import (validate_domain, validate_hash, validate_ip, validate_text, validate_url,
+                             validate_username_query)
+
+# ── app + config ──────────────────────────────────────────────────────
 app = Flask(__name__)
-app.config["SECRET_KEY"]                     = os.getenv("SECRET_KEY", "dev-secret-key")
-app.config["JWT_SECRET_KEY"]                 = os.getenv("JWT_SECRET_KEY", "dev-jwt-key")
-app.config["JWT_ACCESS_TOKEN_EXPIRES"]       = timedelta(hours=24)
-app.config["SQLALCHEMY_DATABASE_URI"]        = "sqlite:///osint_toolkit.db"
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-app.config["UPLOAD_FOLDER"]                  = "uploads"
-app.config["MAX_CONTENT_LENGTH"]             = 16 * 1024 * 1024
+app.config.update(load_app_config())
+if os.getenv("APP_ENV") == "testing":
+    app.config["TESTING"] = True
 
-CORS(app)
+logging.basicConfig(level=app.config["LOG_LEVEL"], format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("osint")
+
+if app.config["SENTRY_DSN"]:
+    import sentry_sdk
+    sentry_sdk.init(dsn=app.config["SENTRY_DSN"], environment=app.config["APP_ENV"],
+                    traces_sample_rate=float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0.1")), send_default_pii=False)
+
+if app.config["TRUST_PROXY"]:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=app.config["TRUST_PROXY"], x_proto=1, x_host=1)
+
+if app.config["CORS_ORIGINS"]:
+    from flask_cors import CORS
+    CORS(app, origins=app.config["CORS_ORIGINS"], supports_credentials=True)
+
 db.init_app(app)
 bcrypt.init_app(app)
 jwt = JWTManager(app)
-limiter = Limiter(key_func=get_remote_address, app=app,
-                  default_limits=["500 per day"], storage_uri="memory://")
-
-@jwt.token_in_blocklist_loader
-def check_revoked(jwt_header, jwt_payload):
-    return jwt_payload["jti"] in jwt_blocklist
-
-@jwt.unauthorized_loader
-def no_token(reason):
-    if request.path.startswith("/api/"):
-        return jsonify({"error": "Auth required"}), 401
-    return redirect(url_for("auth.login_page"))
+limiter = Limiter(key_func=rate_limit_key, app=app, default_limits=["2000 per day", "300 per hour"],
+                  storage_uri=app.config["REDIS_URL"] or "memory://", strategy="fixed-window",
+                  enabled=not IS_TESTING)
+if not app.config["REDIS_URL"] and IS_PRODUCTION:
+    log.warning("REDIS_URL not set: rate limits are per-process and reset on restart")
 
 app.register_blueprint(auth_bp)
-os.makedirs("uploads", exist_ok=True)
 
 with app.app_context():
-    db.create_all()
+    upgrade_schema()
+    purge_expired_tokens()
+jobs.init_executor(app.config["SCAN_WORKERS"])
 
-ALLOWED_IMG = {"png","jpg","jpeg","gif","bmp","webp"}
+ALLOWED_IMG = {"png", "jpg", "jpeg", "gif", "bmp", "webp"}
+UPLOAD_DIR = os.path.join(tempfile.gettempdir(), "osint_uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-def allowed_file(f):
-    return "." in f and f.rsplit(".",1)[1].lower() in ALLOWED_IMG
 
-def J(event, data):
-    return "event: " + event + "\ndata: " + json.dumps(data) + "\n\n"
+# ── JWT callbacks ─────────────────────────────────────────────────────
+@jwt.token_in_blocklist_loader
+def check_revoked(_header, payload):
+    return db.session.query(TokenBlocklist.id).filter_by(jti=payload["jti"]).first() is not None
 
+
+def _auth_error(message, code):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": message, "code": code}), 401
+    return redirect(url_for("auth.login_page"))
+
+
+jwt.unauthorized_loader(lambda reason: _auth_error("Sign in required", "auth_required"))
+jwt.invalid_token_loader(lambda reason: _auth_error("Invalid session. Please sign in again.", "token_invalid"))
+jwt.expired_token_loader(lambda h, p: _auth_error("Session expired", "token_expired"))
+jwt.revoked_token_loader(lambda h, p: _auth_error("Session ended. Please sign in again.", "token_revoked"))
+
+
+# ── helpers ───────────────────────────────────────────────────────────
 def err(msg, code=400):
     return jsonify({"error": msg}), code
 
-def sse_response(generator):
-    return Response(generator, mimetype="text/event-stream",
-                    headers={"Cache-Control":"no-cache",
-                             "X-Accel-Buffering":"no",
-                             "Connection":"keep-alive"})
 
+def body():
+    return request.get_json(silent=True) or {}
+
+
+def sse(event, data):
+    return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+
+
+def user_keys(user):
+    k = user.api_keys
+    return {"shodan": k.get_shodan(), "virustotal": k.get_virustotal(), "hibp": k.get_hibp()} if k else {}
+
+
+class UploadError(ValueError):
+    pass
+
+
+def save_upload(storage) -> str:
+    """Persist an uploaded image under a random name in a private temp dir; caller must delete it."""
+    name = storage.filename or ""
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext not in ALLOWED_IMG:
+        raise UploadError("File type not allowed. Use PNG, JPG, GIF, BMP or WEBP.")
+    fd, path = tempfile.mkstemp(prefix="up_", suffix="." + ext, dir=UPLOAD_DIR)
+    with os.fdopen(fd, "wb") as out:
+        storage.save(out)
+    try:
+        with Image.open(path) as im:
+            im.verify()  # rejects non-images and truncated files before any module touches them
+    except (UnidentifiedImageError, OSError, SyntaxError):
+        os.remove(path)
+        raise UploadError("That file isn't a valid image.")
+    return path
+
+
+def with_upload(fn):
+    if "file" not in request.files:
+        return err("No file uploaded")
+    try:
+        path = save_upload(request.files["file"])
+    except UploadError as e:
+        return err(str(e))
+    try:
+        return jsonify(fn(path))
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+# ── pages ─────────────────────────────────────────────────────────────
 @app.route("/")
 def index():
     return render_template("index.html")
 
-@app.route("/test-stream")
-def test_stream():
+
+@app.route("/healthz")
+def healthz():
+    try:
+        db.session.execute(text("SELECT 1"))
+        return jsonify({"status": "ok"})
+    except Exception:
+        log.exception("Health check failed")
+        return jsonify({"status": "degraded"}), 503
+
+
+# ── domain scans (background jobs) ────────────────────────────────────
+@app.route("/api/osint/scan", methods=["POST"])
+@login_required()
+@limiter.limit("30 per hour")
+def start_scan():
+    data = body()
+    ok, domain = validate_domain(data.get("domain", ""))
+    if not ok:
+        return err(domain)
+    raw = data.get("modules") or "all"
+    requested = raw if isinstance(raw, list) else str(raw).split(",")
+    modules = jobs.ALL_MODULES if "all" in requested else [m for m in jobs.ALL_MODULES if m in requested]
+    if not modules:
+        return err("Choose at least one module")
+    limit = app.config["DAILY_SCAN_QUOTA"]
+    used = scans_today(g.user.id)
+    if limit and used >= limit:
+        return err(f"Daily scan quota reached ({limit} scans per 24 hours). Try again later.", 429)
+
+    scan = ScanHistory(user_id=g.user.id, target=domain, scan_type="osint", modules=",".join(modules),
+                       status="queued", result_json="{}")
+    db.session.add(scan)
+    db.session.commit()
+    jobs.submit(app, scan.id, domain, modules, user_keys(g.user), sync=app.config.get("SCANS_SYNC", False))
+    return jsonify({"scan_id": scan.id, "domain": domain, "modules": modules,
+                    "quota": {"scans_today": used + 1, "daily_limit": limit}}), 202
+
+
+def _own_scan(scan_id):
+    scan = db.session.get(ScanHistory, scan_id)
+    if not scan or scan.user_id != g.user.id:
+        return None
+    return scan
+
+
+@app.route("/api/osint/scan/<int:scan_id>/stream")
+@login_required()
+def scan_stream(scan_id):
+    scan = _own_scan(scan_id)
+    if not scan:
+        return err("Scan not found", 404)
+    modules = scan.modules.split(",")
+
+    @stream_with_context
     def gen():
-        for i in range(4):
-            yield "event: test\ndata: " + json.dumps({"step":i}) + "\n\n"
-            time.sleep(0.3)
-        yield "event: complete\ndata: {}\n\n"
-    return sse_response(gen())
+        sent, started = set(), set()
+        last_beat = time.monotonic()
+        deadline = time.monotonic() + 15 * 60
+        yield sse("start", {"scan_id": scan_id, "domain": scan.target, "modules": modules})
+        while time.monotonic() < deadline:
+            db.session.expire_all()
+            s = db.session.get(ScanHistory, scan_id)
+            results = s.results
+            for m in modules:
+                if m in results and m not in sent:
+                    if m not in started:
+                        yield sse("module_start", {"module": m})
+                    sent.add(m)
+                    yield sse("module_done", {"module": m, "data": results[m]})
+            if s.current_module and s.current_module not in started and s.current_module not in sent:
+                started.add(s.current_module)
+                yield sse("module_start", {"module": s.current_module})
+            if s.status in ("done", "error"):
+                if s.status == "error":
+                    yield sse("error", {"message": s.error or "Scan failed"})
+                else:
+                    yield sse("complete", {"domain": s.target, "scan_id": s.id, "findings": s.findings})
+                return
+            if time.monotonic() - last_beat > 15:
+                last_beat = time.monotonic()
+                yield ": keep-alive\n\n"
+            db.session.remove()
+            time.sleep(0.5)
+        yield sse("error", {"message": "Stream timed out; the scan continues and will appear in your history."})
 
-@app.route("/api/osint/scan")
-@limiter.limit("100 per hour")
-def osint_scan():
-    # Resolve everything BEFORE creating generator (avoids app context issues)
-    raw_token = request.args.get("token","") or \
-                request.headers.get("Authorization","").replace("Bearer ","")
-    raw_domain = request.args.get("domain","")
-    raw_modules = request.args.get("modules","all")
+    return Response(gen(), mimetype="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
-    # Decode token outside generator
-    user_id = None
-    token_error = "No token provided"
-    if raw_token:
-        try:
-            decoded = decode_token(raw_token)
-            user_id = int(decoded["sub"])
-            token_error = None
-        except Exception as ex:
-            token_error = "Invalid or expired token - please log in again"
 
-    # Validate domain outside generator
-    domain_ok, domain = validate_domain(raw_domain) if raw_domain else (False, "No domain")
+@app.route("/api/scans")
+@app.route("/api/scans/history")
+@login_required()
+def scan_history():
+    page = max(1, request.args.get("page", 1, type=int))
+    q = ScanHistory.query.filter_by(user_id=g.user.id).order_by(ScanHistory.created_at.desc())
+    rows = q.offset((page - 1) * 25).limit(25).all()
+    return jsonify([s.to_dict() for s in rows])
 
-    # Resolve modules outside generator
-    ALL = ["whois","dns","subdomains","emails","ssl","headers","js","ports"]
-    modules = raw_modules.split(",")
-    if "all" in modules:
-        modules = ALL
 
-    # Get API keys outside generator
-    api_keys = {"shodan": os.getenv("SHODAN_API_KEY",""), "virustotal":"", "hibp":""}
-    if user_id:
-        try:
-            with app.app_context():
-                from models import User
-                u = User.query.get(user_id)
-                if u and u.api_keys:
-                    api_keys = {
-                        "shodan":     u.api_keys.get_shodan(),
-                        "virustotal": u.api_keys.get_virustotal(),
-                        "hibp":       u.api_keys.get_hibp(),
-                    }
-        except Exception:
-            pass
+@app.route("/api/scans/<int:scan_id>")
+@login_required()
+def scan_detail(scan_id):
+    scan = _own_scan(scan_id)
+    return jsonify(scan.to_dict(with_results=True)) if scan else err("Scan not found", 404)
 
-    def gen():
-        if token_error:
-            yield J("error", {"message": token_error})
-            return
-        if not domain_ok:
-            yield J("error", {"message": domain})
-            return
 
-        yield J("start", {"domain": domain, "modules": modules})
+@app.route("/api/scans/<int:scan_id>", methods=["DELETE"])
+@login_required()
+def scan_delete(scan_id):
+    scan = _own_scan(scan_id)
+    if not scan:
+        return err("Scan not found", 404)
+    if scan.status in ("queued", "running"):
+        return err("Wait for the scan to finish before deleting it", 409)
+    db.session.delete(scan)
+    db.session.commit()
+    return jsonify({"message": "Deleted"})
 
-        results = {}
-        pairs = [
-            ("whois",      whois_lookup.run),
-            ("dns",        dns_enum.run),
-            ("subdomains", subdomain_enum.run),
-            ("emails",     email_harvest.run),
-            ("ssl",        ssl_analyzer.run),
-            ("headers",    headers_analyzer.run),
-            ("js",         js_scanner.run),
-            ("ports",      port_scanner.run),
-        ]
 
-        for name, fn in pairs:
-            if name not in modules:
-                continue
-            yield J("module_start", {"module": name})
-            try:
-                result = fn(domain)
-            except Exception as ex:
-                result = {"module": name, "status": "error", "error": str(ex), "data": {}}
-            results[name] = result
-            yield J("module_done", {"module": name, "data": result})
+@app.route("/api/scans/<int:scan_id>/report.pdf")
+@login_required()
+@limiter.limit("60 per hour")
+def scan_pdf(scan_id):
+    scan = _own_scan(scan_id)
+    if not scan:
+        return err("Scan not found", 404)
+    safe = "".join(c if c.isalnum() or c in ".-" else "_" for c in scan.target)
+    return Response(build_pdf(scan), mimetype="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="osint_{safe}_{scan.id}.pdf"'})
 
-        findings = sum([
-            len(results.get("subdomains",{}).get("data",{}).get("brute_force",[])),
-            len(results.get("dns",{}).get("data",{})),
-            len(results.get("headers",{}).get("data",{}).get("missing",[])),
-            results.get("ports",{}).get("data",{}).get("total_open",0),
-            len(results.get("js",{}).get("data",{}).get("findings",[])),
-        ])
 
-        scan_id = 0
-        try:
-            with app.app_context():
-                s = ScanHistory(user_id=user_id, target=domain, scan_type="osint",
-                                modules=",".join(modules),
-                                result_json=json.dumps(results, default=str)[:10000],
-                                findings=findings)
-                db.session.add(s)
-                db.session.commit()
-                scan_id = s.id
-        except Exception:
-            pass
-
-        yield J("complete", {"domain": domain, "scan_id": scan_id, "findings": findings})
-
-    return sse_response(gen())
-
+# ── single tools ──────────────────────────────────────────────────────
 @app.route("/api/image/upload", methods=["POST"])
-@jwt_required()
+@login_required()
 @limiter.limit("30 per hour")
 def image_upload():
-    if "file" not in request.files: return err("No file")
-    f = request.files["file"]
-    if not allowed_file(f.filename): return err("File type not allowed")
-    path = os.path.join(app.config["UPLOAD_FOLDER"], secure_filename(f.filename))
-    f.save(path)
-    tool = request.form.get("tool","exif")
-    fns = {"exif":exif_extractor.run,"stego":stego_detector.run,"reverse":reverse_image.run}
-    result = fns.get(tool, exif_extractor.run)(path)
-    os.remove(path)
-    return jsonify(result)
+    tool = request.form.get("tool", "exif")
+    keys = user_keys(g.user)
+    fns = {"exif": exif_extractor.run, "stego": stego_detector.run,
+           "reverse": lambda p: reverse_image.run(p, keys.get("virustotal", ""))}
+    return with_upload(fns.get(tool, exif_extractor.run))
+
 
 @app.route("/api/password/check", methods=["POST"])
 @limiter.limit("60 per hour")
 def password_check():
-    return jsonify(password_checker.run(request.get_json().get("password","")))
+    pwd = body().get("password", "")
+    if not isinstance(pwd, str) or not pwd or len(pwd) > 256:
+        return err("Enter a password up to 256 characters")
+    return jsonify(password_checker.run(pwd))
+
 
 @app.route("/api/ip/geolocate", methods=["POST"])
-@jwt_required()
+@login_required()
 @limiter.limit("60 per hour")
 def ip_geo():
-    ok, ip = validate_ip(request.get_json().get("ip",""))
-    if not ok: return err(ip)
-    return jsonify(ip_geolocate.run(ip))
+    ok, ip = validate_ip(body().get("ip", ""))
+    return jsonify(ip_geolocate.run(ip)) if ok else err(ip)
+
 
 @app.route("/api/ports/scan", methods=["POST"])
-@jwt_required()
+@login_required()
 @limiter.limit("20 per hour")
 def port_scan():
-    ok, host = validate_domain(request.get_json().get("host",""))
-    if not ok: return err(host)
-    return jsonify(port_scanner.run(host))
+    raw = (body().get("host") or "").strip()
+    looks_like_ip = bool(re.fullmatch(r"[0-9.]+|[0-9a-fA-F:]+", raw)) and any(c in raw for c in ".:")
+    ok, host = validate_ip(raw) if looks_like_ip else validate_domain(raw)
+    if not ok:
+        return err(host)
+    try:
+        ips = assert_public_host(host)
+    except UnsafeTargetError as e:
+        return err(str(e))
+    # Connect to the address we just vetted, so DNS can't be re-pointed between check and scan.
+    result = port_scanner.run(ips[0])
+    if isinstance(result.get("data"), dict):
+        result["data"]["resolved_ip"] = ips[0]
+        result["data"]["host"] = host
+    return jsonify(result)
+
 
 @app.route("/api/cve/lookup", methods=["POST"])
-@jwt_required()
+@login_required()
 @limiter.limit("30 per hour")
 def cve_search():
-    d = request.get_json()
-    ok, kw = validate_text(d.get("keyword",""), max_len=100)
-    if not ok: return err(kw)
-    return jsonify(cve_lookup.run(kw, int(d.get("limit",10))))
+    d = body()
+    ok, kw = validate_text(d.get("keyword", ""), max_len=100)
+    if not ok:
+        return err(kw)
+    try:
+        limit = max(1, min(int(d.get("limit", 10)), 50))
+    except (TypeError, ValueError):
+        limit = 10
+    return jsonify(cve_lookup.run(kw, limit))
+
 
 @app.route("/api/username/search", methods=["POST"])
-@jwt_required()
+@login_required()
 @limiter.limit("20 per hour")
 def username_search():
-    ok, u = validate_username_query(request.get_json().get("username",""))
-    if not ok: return err(u)
-    return jsonify(username_osint.run(u))
+    ok, u = validate_username_query(body().get("username", ""))
+    return jsonify(username_osint.run(u)) if ok else err(u)
+
 
 @app.route("/api/phishing/check", methods=["POST"])
 @limiter.limit("60 per hour")
 def phishing_check():
-    ok, url = validate_url(request.get_json().get("url",""))
-    if not ok: return err(url)
-    return jsonify(phishing_detector.run(url))
+    ok, url = validate_url(body().get("url", ""))
+    return jsonify(phishing_detector.run(url)) if ok else err(url)
+
 
 @app.route("/api/qr/generate", methods=["POST"])
-@jwt_required()
+@login_required()
 @limiter.limit("30 per hour")
 def qr_generate():
-    ok, text = validate_text(request.get_json().get("text",""), max_len=2000)
-    if not ok: return err(text)
-    return jsonify(qr_tools.generate(text))
+    ok, t = validate_text(body().get("text", ""), max_len=2000)
+    return jsonify(qr_tools.generate(t)) if ok else err(t)
+
 
 @app.route("/api/qr/decode", methods=["POST"])
-@jwt_required()
+@login_required()
 @limiter.limit("30 per hour")
 def qr_decode():
-    if "file" not in request.files: return err("No file")
-    f = request.files["file"]
-    path = os.path.join(app.config["UPLOAD_FOLDER"], secure_filename(f.filename))
-    f.save(path)
-    result = qr_tools.decode(path)
-    os.remove(path)
-    return jsonify(result)
+    return with_upload(qr_tools.decode)
+
 
 @app.route("/api/hash/crack", methods=["POST"])
-@jwt_required()
+@login_required()
 @limiter.limit("20 per hour")
 def hash_crack():
-    ok, h = validate_hash(request.get_json().get("hash",""))
-    if not ok: return err(h)
-    return jsonify(hash_cracker.crack(h))
+    ok, h = validate_hash(body().get("hash", ""))
+    return jsonify(hash_cracker.crack(h)) if ok else err(h)
+
 
 @app.route("/api/hash/detect", methods=["POST"])
+@limiter.limit("300 per hour")
 def hash_detect():
-    h = request.get_json().get("hash","").strip()
-    return jsonify({"hash":h,"type":hash_cracker.detect_type(h)})
+    h = str(body().get("hash", "")).strip()[:256]
+    return jsonify({"hash": h, "type": hash_cracker.detect_type(h)})
+
+
+# ── headers + errors ──────────────────────────────────────────────────
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://github.com https://avatars.githubusercontent.com; "
+       "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
+
 
 @app.after_request
-def security_headers(response):
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"]         = "DENY"
-    response.headers["X-XSS-Protection"]        = "1; mode=block"
-    return response
+def security_headers(resp):
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    resp.headers.setdefault("Content-Security-Policy", CSP)
+    if IS_PRODUCTION:
+        resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    if request.path.startswith("/api/"):
+        resp.headers.setdefault("Cache-Control", "no-store")
+    return resp
+
 
 @app.errorhandler(429)
 def rate_limit_handler(e):
-    return jsonify({"error": "Rate limit exceeded. Please slow down."}), 429
+    return jsonify({"error": "Rate limit exceeded. Please slow down and try again later."}), 429
+
+
+@app.errorhandler(413)
+def too_large(e):
+    return jsonify({"error": "File too large (max 16 MB)"}), 413
+
+
+@app.errorhandler(Exception)
+def unhandled(e):
+    if isinstance(e, HTTPException):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": e.description}), e.code
+        return e
+    log.exception("Unhandled error on %s", request.path)  # also reported to Sentry when enabled
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "Internal server error. The problem has been logged."}), 500
+    return "Internal server error", 500
+
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))

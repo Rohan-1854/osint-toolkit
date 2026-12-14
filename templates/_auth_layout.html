@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{% endblock %} · OSINT Toolkit</title>
+<script src="{{ url_for('static', filename='js/theme-boot.js') }}"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237c8cff' stroke-width='2'%3E%3Cpath d='M12 2 3 7v10l9 5 9-5V7z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E">
+</head>
+<body>
+{% include "_icons.html" %}
+<div class="backdrop" aria-hidden="true"><div class="grid"></div><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="auth">
+  <aside class="auth-side">
+    <a class="brand" href="/" style="text-decoration:none;color:inherit;padding:0">
+      <span class="brand-mark"><svg class="i"><use href="#i-logo"/></svg></span>
+      <span><span class="brand-name">OSINT Toolkit</span><br><span class="brand-sub">Security intelligence workspace</span></span>
+    </a>
+    <div>
+      <h1>One workspace for <span class="grad">recon, forensics and web security.</span></h1>
+      <p>Sixteen tools that would otherwise need sixteen tabs, with live results, exportable reports and your history in one place.</p>
+      <div class="feature-list">
+        <div class="feature"><span class="ic"><svg class="i"><use href="#i-zap"/></svg></span><div><b>Live streaming scans</b>Nine recon modules run in the background and report as each one finishes.</div></div>
+        <div class="feature"><span class="ic"><svg class="i"><use href="#i-sparkle"/></svg></span><div><b>Smart search</b>Paste a domain, IP, URL, hash or username and the right tool runs.</div></div>
+        <div class="feature"><span class="ic"><svg class="i"><use href="#i-lock"/></svg></span><div><b>Your keys stay encrypted</b>Shodan, VirusTotal and HIBP keys are encrypted at rest.</div></div>
+      </div>
+    </div>
+    <div class="meta">For authorized security research and education only.</div>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      {% block card %}{% endblock %}
+    </div>
+  </main>
+</div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>
