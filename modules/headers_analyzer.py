@@ -1,4 +1,5 @@
-﻿import requests
+from utils.net import safe_get
+import requests
 from config import REQUEST_TIMEOUT
 
 SECURITY_HEADERS = {
@@ -56,8 +57,7 @@ def run(domain: str) -> dict:
         }
     }
     try:
-        resp = requests.get(f"https://{domain}", timeout=REQUEST_TIMEOUT,
-                            headers={"User-Agent": "Mozilla/5.0"}, allow_redirects=True)
+        resp = safe_get(f"https://{domain}", timeout=REQUEST_TIMEOUT)
         headers = {k.lower(): v for k, v in resp.headers.items()}
         result["data"]["all_headers"] = dict(resp.headers)
         score = 0

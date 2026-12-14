@@ -8,3 +8,6 @@ uploads/
 reports/
 .idea/
 .vscode/
+instance/
+.pytest_cache/
+req.json

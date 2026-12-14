@@ -1,7 +1,8 @@
-﻿import re
+import re
 import ipaddress
 import validators
 import bleach
+from utils.net import assert_public_host, is_public_ip, UnsafeTargetError
 from urllib.parse import urlparse
 
 MAX_DOMAIN_LEN = 253
@@ -9,32 +10,21 @@ MAX_URL_LEN    = 2048
 MAX_IP_LEN     = 45
 MAX_TEXT_LEN   = 500
 
-BLOCKED_DOMAINS = [
-    "localhost","127.0.0.1","0.0.0.0","::1",
-    "169.254.169.254",
-    "metadata.google.internal",
-    "10.0.0.0","172.16.0.0","192.168.0.0",
-]
-
-BLOCKED_PATTERNS = [
-    r"169\.254\.\d+\.\d+",
-    r"^10\.\d+\.\d+\.\d+$",
-    r"^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$",
-    r"^192\.168\.\d+\.\d+$",
-    r"^127\.\d+\.\d+\.\d+$",
-]
-
 def is_private_or_blocked(value: str) -> bool:
-    v = value.lower().strip()
-    if any(b in v for b in BLOCKED_DOMAINS):
+    """True if value is (or resolves to) a non-public address.
+
+    Hostnames that do not resolve are *not* blocked: there is nothing to
+    connect to, and passive lookups (WHOIS, phishing heuristics) still work.
+    """
+    v = (value or "").lower().strip().strip("[]")
+    if not v:
         return True
-    if any(re.match(p, v) for p in BLOCKED_PATTERNS):
+    if v in ("localhost", "metadata.google.internal") or v.endswith((".localhost", ".internal", ".local", ".localdomain", ".home.arpa")):
         return True
     try:
-        ip = ipaddress.ip_address(v)
-        return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
-    except ValueError:
-        pass
+        assert_public_host(v)
+    except UnsafeTargetError as e:
+        return "does not resolve" not in str(e)
     return False
 
 def validate_domain(domain: str) -> tuple[bool, str]:
@@ -47,7 +37,7 @@ def validate_domain(domain: str) -> tuple[bool, str]:
     if not re.match(r"^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z]{2,})+$", domain):
         return False, "Invalid domain format"
     if is_private_or_blocked(domain):
-        return False, "Domain resolves to a private/reserved address — SSRF protection"
+        return False, "Domain resolves to a private/reserved address (blocked for SSRF protection)"
     return True, domain
 
 def validate_url(url: str) -> tuple[bool, str]:
@@ -62,7 +52,7 @@ def validate_url(url: str) -> tuple[bool, str]:
         return False, "Invalid URL format"
     parsed = urlparse(url)
     if is_private_or_blocked(parsed.hostname or ""):
-        return False, "URL points to a private/reserved address — SSRF protection"
+        return False, "URL points to a private/reserved address (blocked for SSRF protection)"
     return True, url
 
 def validate_ip(ip: str) -> tuple[bool, str]:
@@ -75,7 +65,7 @@ def validate_ip(ip: str) -> tuple[bool, str]:
         ipaddress.ip_address(ip)
     except ValueError:
         return False, "Invalid IP address format"
-    if is_private_or_blocked(ip):
+    if not is_public_ip(ip):
         return False, "Private/reserved IP addresses are not allowed"
     return True, ip
 
