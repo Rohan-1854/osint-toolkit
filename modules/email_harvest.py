@@ -1,3 +1,4 @@
+from utils.net import safe_get
 import requests
 import re
 import time
@@ -11,7 +12,7 @@ def scrape_homepage(domain: str) -> list:
         try:
             url = f"{scheme}://{domain}"
             headers = {"User-Agent": "Mozilla/5.0 (compatible; OSINTBot/1.0)"}
-            resp = requests.get(url, timeout=REQUEST_TIMEOUT, headers=headers)
+            resp = safe_get(url, timeout=REQUEST_TIMEOUT, headers=headers)
             emails = EMAIL_REGEX.findall(resp.text)
             for e in emails:
                 e = e.lower()

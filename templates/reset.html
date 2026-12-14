@@ -1,0 +1,26 @@
+{% extends "_auth_layout.html" %}
+{% block title %}Choose a new password{% endblock %}
+{% block card %}
+<h2>Choose a new password</h2>
+<p class="sub">This signs you out everywhere else.</p>
+<div id="formAlert" role="alert"></div>
+<form id="resetForm" data-mode="reset" novalidate>
+  <div class="field">
+    <label for="password">New password</label>
+    <div class="input-wrap">
+      <input class="input" id="password" type="password" autocomplete="new-password" required autofocus>
+      <button type="button" class="reveal" data-reveal="password" aria-label="Show password"><svg class="i i-sm"><use href="#i-eye"/></svg></button>
+    </div>
+    <div class="checklist" id="pwdRules">
+      <span data-rule="len">8+ characters</span><span data-rule="upper">Uppercase letter</span>
+      <span data-rule="num">Number</span><span data-rule="sym">Symbol (recommended)</span>
+    </div>
+  </div>
+  <div class="field">
+    <label for="confirm">Confirm new password</label>
+    <input class="input" id="confirm" type="password" autocomplete="new-password" required>
+  </div>
+  <button class="btn btn-primary btn-block" id="submitBtn" type="submit">Update password</button>
+</form>
+<div class="auth-alt"><a href="/login">Back to sign in</a></div>
+{% endblock %}

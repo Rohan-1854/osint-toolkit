@@ -1,94 +1,23 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Login — OSINT Toolkit</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
-:root { --bg:#07080f; --bg2:#0d0f1a; --bg3:#12152a; --border:rgba(255,255,255,0.06); --border2:rgba(255,255,255,0.12); --text:#f0f0ff; --text2:#8890aa; --text3:#454870; --cyan:#00d4ff; --green:#00ff88; --red:#ff4466; --purple:#9945ff; }
-* { box-sizing:border-box; margin:0; padding:0; }
-body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; min-height:100vh; display:flex; align-items:center; justify-content:center; }
-#bgCanvas { position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0.4; }
-.box { position:relative; z-index:1; width:420px; padding:2.5rem; background:rgba(13,15,26,0.95); border:1px solid var(--border2); border-radius:20px; backdrop-filter:blur(20px); }
-.logo { display:flex; align-items:center; gap:10px; margin-bottom:2rem; justify-content:center; }
-.logo-badge { width:36px; height:36px; background:linear-gradient(135deg,#00d4ff,#9945ff); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
-.logo-text { font-size:18px; font-weight:700; }
-h1 { font-size:22px; font-weight:700; margin-bottom:6px; text-align:center; }
-.sub { font-size:13px; color:var(--text2); text-align:center; margin-bottom:2rem; }
-.field { margin-bottom:14px; }
-label { font-size:12px; color:var(--text2); display:block; margin-bottom:6px; font-weight:500; }
-input { width:100%; background:rgba(0,0,0,0.4); border:1px solid var(--border); border-radius:10px; padding:11px 14px; color:var(--text); font-size:13px; outline:none; transition:all 0.2s; font-family:'Inter',sans-serif; }
-input:focus { border-color:var(--cyan); box-shadow:0 0 0 3px rgba(0,212,255,0.08); }
-input::placeholder { color:var(--text3); }
-.btn { width:100%; background:linear-gradient(135deg,#00d4ff,#9945ff); border:none; border-radius:10px; padding:12px; color:#fff; font-size:14px; font-weight:600; cursor:pointer; margin-top:6px; transition:all 0.2s; font-family:'Inter',sans-serif; }
-.btn:hover { opacity:0.9; transform:translateY(-1px); box-shadow:0 8px 30px rgba(0,212,255,0.25); }
-.btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
-.divider { text-align:center; color:var(--text3); font-size:12px; margin:1.25rem 0; position:relative; }
-.divider::before,.divider::after { content:''; position:absolute; top:50%; width:42%; height:1px; background:var(--border); }
-.divider::before { left:0; } .divider::after { right:0; }
-.link { text-align:center; font-size:13px; color:var(--text2); }
-.link a { color:var(--cyan); text-decoration:none; font-weight:500; }
-.link a:hover { text-decoration:underline; }
-.error-msg { background:rgba(255,68,102,0.08); border:1px solid rgba(255,68,102,0.25); border-radius:8px; padding:10px 14px; font-size:13px; color:#ff4466; margin-bottom:14px; display:none; }
-.success-msg { background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.25); border-radius:8px; padding:10px 14px; font-size:13px; color:#00ff88; margin-bottom:14px; display:none; }
-.spin { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.7s linear infinite; vertical-align:middle; margin-right:6px; }
-@keyframes spin { to{transform:rotate(360deg)} }
-</style>
-</head>
-<body>
-<canvas id="bgCanvas"></canvas>
-<div class="box">
-  <div class="logo">
-    <div class="logo-badge">⬡</div>
-    <span class="logo-text">OSINT<span style="background:linear-gradient(135deg,#00d4ff,#9945ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Toolkit</span></span>
-  </div>
-  <h1>Welcome back</h1>
-  <p class="sub">Sign in to access all 16 security modules</p>
-  <div class="error-msg" id="errorMsg"></div>
-  <div class="success-msg" id="successMsg"></div>
+﻿{% extends "_auth_layout.html" %}
+{% block title %}Sign in{% endblock %}
+{% block card %}
+<h2>Welcome back</h2>
+<p class="sub">Sign in to your workspace.</p>
+<div id="formAlert" role="alert"></div>
+<form id="loginForm" data-mode="login" novalidate>
   <div class="field">
-    <label>Username or Email</label>
-    <input type="text" id="username" placeholder="Enter username or email" autocomplete="username" />
+    <label for="username">Username or email</label>
+    <input class="input" id="username" autocomplete="username" required autofocus>
   </div>
   <div class="field">
-    <label>Password</label>
-    <input type="password" id="password" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" />
+    <label for="password" style="display:flex;justify-content:space-between">Password <a href="/forgot-password" style="font-weight:500">Forgot password?</a></label>
+    <div class="input-wrap">
+      <input class="input" id="password" type="password" autocomplete="current-password" required>
+      <button type="button" class="reveal" data-reveal="password" aria-label="Show password"><svg class="i i-sm"><use href="#i-eye"/></svg></button>
+    </div>
   </div>
-  <button class="btn" id="loginBtn" onclick="login()">Sign In →</button>
-  <div class="divider">or</div>
-  <div class="link">Don't have an account? <a href="/register">Create one free</a></div>
-</div>
-<script>
-const canvas=document.getElementById("bgCanvas"),ctx=canvas.getContext("2d");
-let W,H;function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight;}resize();window.addEventListener("resize",resize);
-const pts=Array.from({length:60},()=>({x:Math.random()*1920,y:Math.random()*1080,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.5+.5,a:Math.random()*.3+.1}));
-function draw(){ctx.clearRect(0,0,W,H);ctx.strokeStyle="rgba(0,212,255,0.025)";ctx.lineWidth=.5;for(let x=0;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(0,212,255,${p.a})`;ctx.fill();});requestAnimationFrame(draw);}draw();
-
-if(localStorage.getItem("access_token")) window.location.href="/";
-
-async function login(){
-  const username=document.getElementById("username").value.trim();
-  const password=document.getElementById("password").value;
-  const btn=document.getElementById("loginBtn");
-  const errEl=document.getElementById("errorMsg");
-  errEl.style.display="none";
-  if(!username||!password){errEl.textContent="Please fill in all fields";errEl.style.display="block";return;}
-  btn.disabled=true;btn.innerHTML='<span class="spin"></span>Signing in...';
-  try{
-    const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
-    const data=await r.json();
-    if(r.ok){
-      localStorage.setItem("access_token",data.access_token);
-      localStorage.setItem("refresh_token",data.refresh_token);
-      localStorage.setItem("user",JSON.stringify(data.user));
-      document.getElementById("successMsg").textContent="Login successful! Redirecting...";
-      document.getElementById("successMsg").style.display="block";
-      setTimeout(()=>window.location.href="/",800);
-    } else { errEl.textContent=data.error||"Login failed";errEl.style.display="block"; }
-  }catch(e){errEl.textContent="Network error — is the server running?";errEl.style.display="block";}
-  btn.disabled=false;btn.innerHTML="Sign In →";
-}
-</script>
-</body>
-</html>
+  <button class="btn btn-primary btn-block" id="submitBtn" type="submit">Sign in<svg class="i i-sm"><use href="#i-arrow"/></svg></button>
+</form>
+<div class="auth-alt">New here? <a href="/register">Create a free account</a></div>
+<div class="auth-alt"><a href="/">Continue without an account</a> <span class="meta">(open tools only)</span></div>
+{% endblock %}
