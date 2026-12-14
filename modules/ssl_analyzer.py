@@ -1,6 +1,8 @@
-﻿import ssl
+import ssl
 import socket
 import datetime
+
+import certifi
 from config import REQUEST_TIMEOUT
 
 def run(domain: str) -> dict:
@@ -19,7 +21,8 @@ def run(domain: str) -> dict:
         }
     }
     try:
-        ctx = ssl.create_default_context()
+        # certifi's bundle: consistent trust store on Windows, slim Docker images and macOS.
+        ctx = ssl.create_default_context(cafile=certifi.where())
         with ctx.wrap_socket(socket.socket(), server_hostname=domain) as s:
             s.settimeout(REQUEST_TIMEOUT)
             s.connect((domain, 443))

@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   web:
     build: .
@@ -7,12 +5,37 @@ services:
       - "5000:5000"
     env_file:
       - .env
-    volumes:
-      - ./reports:/app/reports
-      - ./osint_toolkit.db:/app/osint_toolkit.db
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql://osint:osint@db:5432/osint
+      REDIS_URL: redis://redis:6379/0
+      PUBLIC_BASE_URL: http://localhost:5000
+      # No reverse proxy in local compose. Behind a proxy/load balancer, set to the number of hops.
+      TRUST_PROXY: "0"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
     restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: osint
+      POSTGRES_PASSWORD: osint
+      POSTGRES_DB: osint
+    volumes:
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      test: ["CMD-SHELL", "pg_isready -U osint"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,4 +1,5 @@
-﻿import requests
+from utils.net import safe_get
+import requests
 import re
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
@@ -26,8 +27,7 @@ SECRET_PATTERNS = {
 def get_js_files(domain: str) -> list:
     js_files = []
     try:
-        resp = requests.get(f"https://{domain}", timeout=REQUEST_TIMEOUT,
-                            headers={"User-Agent": "Mozilla/5.0"})
+        resp = safe_get(f"https://{domain}", timeout=REQUEST_TIMEOUT)
         soup = BeautifulSoup(resp.text, "html.parser")
         for tag in soup.find_all("script", src=True):
             src = tag["src"]
@@ -69,7 +69,7 @@ def run(domain: str) -> dict:
         result["data"]["js_files_found"] = len(js_files)
         for url in js_files:
             try:
-                resp = requests.get(url, timeout=REQUEST_TIMEOUT)
+                resp = safe_get(url, timeout=REQUEST_TIMEOUT)
                 findings = scan_content(resp.text, url)
                 result["data"]["findings"].extend(findings)
                 result["data"]["scanned_urls"].append(url)

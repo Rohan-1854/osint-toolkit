@@ -1,0 +1,15 @@
+{% extends "_auth_layout.html" %}
+{% block title %}Reset password{% endblock %}
+{% block card %}
+<h2>Forgot your password?</h2>
+<p class="sub">Enter your account email and we'll send you a reset link that's valid for one hour.</p>
+<div id="formAlert" role="alert"></div>
+<form id="forgotForm" data-mode="forgot" novalidate>
+  <div class="field">
+    <label for="email">Email</label>
+    <input class="input" id="email" type="email" autocomplete="email" required autofocus>
+  </div>
+  <button class="btn btn-primary btn-block" id="submitBtn" type="submit">Send reset link<svg class="i i-sm"><use href="#i-mail"/></svg></button>
+</form>
+<div class="auth-alt"><a href="/login">Back to sign in</a></div>
+{% endblock %}
