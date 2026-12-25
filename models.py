@@ -146,6 +146,6 @@ def upgrade_schema():
         # Jobs that were running when the process died will never finish.
         # Only touch jobs older than the longest possible scan, so a restarting
         # worker never fails jobs that another live worker is still running.
-        cutoff = utcnow() - timedelta(hours=1)
-        conn.execute(text("UPDATE scan_history SET status='error', error='Interrupted by a server restart' "
+        cutoff = utcnow() - timedelta(minutes=current_app.config["STALE_SCAN_MINUTES"])
+        conn.execute(text("UPDATE scan_history SET status='error', error='Interrupted by a server restart. Please run it again.' "
                           "WHERE status IN ('queued','running') AND created_at < :cutoff"), {"cutoff": cutoff})
