@@ -52,6 +52,13 @@ Copy `.env.example` to `.env` and set at least `APP_ENV=production`, `SECRET_KEY
 docker compose up --build
 ```
 
+**Render + Neon (free):** `render.yaml` sets up the web service.
+
+1. Create a free [Neon](https://neon.com) project in Singapore and copy the direct (not pooled) connection string.
+2. In Render, choose **New > Blueprint**, pick this repository, and paste `DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY` and `ENCRYPTION_KEY` when asked. `.env.example` shows how to generate the keys.
+
+The free service sleeps after 15 quiet minutes and takes about a minute to wake. Render's free plan blocks SMTP ports 25, 465 and 587, so emails are written to the server log. Port scanning is off and each user gets 5 domain scans a day.
+
 **Railway / Render / Fly:** deploy the Dockerfile (or the `Procfile`), add PostgreSQL and Redis add-ons, set the variables from `.env.example`, and set `TRUST_PROXY=1`.
 
 > Serverless platforms such as Vercel are not a good fit: scans run for minutes, use background threads and raw sockets, and need a persistent database.
@@ -61,6 +68,8 @@ docker compose up --build
 | `DATABASE_URL` | PostgreSQL connection string (required in production) |
 | `REDIS_URL` | Shared rate-limit storage across workers and restarts |
 | `DAILY_SCAN_QUOTA` | Domain scans per user per 24 h (default 50) |
+| `ENABLE_PORT_SCAN` | `false` turns port scanning off, for public sites (default `true`) |
+| `STALE_SCAN_MINUTES` | Mark unfinished scans older than this as interrupted at startup (default 60) |
 | `REQUIRE_EMAIL_VERIFICATION` | Block server-side tools until the email is confirmed |
 | `SMTP_*` | Outgoing mail for verification and password reset |
 | `SENTRY_DSN` | Error monitoring |

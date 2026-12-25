@@ -22,6 +22,10 @@ const TOOLS = [
   { id: "hash",     name: "Hash cracker",        cat: "Credentials",    icon: "hash",   auth: true,  badge: "4 algos",    desc: "Identify and crack MD5/SHA hashes with a word list." },
   { id: "qr",       name: "QR code studio",      cat: "Utilities",      icon: "qr",     auth: true,  badge: "Gen + decode", desc: "Create QR codes or safely decode them from images." },
 ];
+if (document.documentElement.dataset.portScan === "off") {
+  Object.assign(TOOLS.find((t) => t.id === "ports"), { badge: "Local only", desc: "Turned off on this public site." });
+  Object.assign(TOOLS.find((t) => t.id === "osint"), { badge: "8 modules", desc: "WHOIS, DNS, subdomains, emails, TLS, headers, JS secrets and Shodan." });
+}
 const PAGES = [
   { id: "overview", name: "Overview", icon: "home" },
   { id: "history",  name: "Scan history", icon: "clock" },
@@ -484,7 +488,7 @@ function initOsint() {
     if (!domain) { toast("Enter a domain to scan", "warn"); return; }
     if (osintStream) osintStream.close();
     const preset = $("#osintModules").value;
-    const selected = preset === "all" ? OSINT_MODULES.map((m) => m[0]) : preset.split(",");
+    const selected = preset === "all" ? OSINT_MODULES.map((m) => m[0]).filter((m) => m !== "ports" || document.documentElement.dataset.portScan !== "off") : preset.split(",");
     const btn = $("#osintBtn"), res = $("#osintResults"), collected = {};
     let done = 0;
     btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Scanning…`;
