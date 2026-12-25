@@ -2,6 +2,8 @@
 
 A security intelligence workspace: domain reconnaissance, image forensics, web security audits and network tooling in one web app, with live streaming scans, saved history and PDF reports.
 
+**[Live demo](https://osint-toolkit-e5q9.onrender.com)** (free hosting: the first load can take about a minute while the server wakes up)
+
 > **Authorized use only.** Scan only systems you own or have written permission to test.
 
 ## Features
