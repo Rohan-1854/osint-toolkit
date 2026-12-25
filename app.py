@@ -144,7 +144,7 @@ def with_upload(fn):
 # ── pages ─────────────────────────────────────────────────────────────
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", port_scan=app.config["ENABLE_PORT_SCAN"])
 
 
 @app.route("/healthz")
@@ -155,6 +155,9 @@ def healthz():
     except Exception:
         log.exception("Health check failed")
         return jsonify({"status": "degraded"}), 503
+
+
+PORT_SCAN_OFF = "Port scanning is turned off on this public site. Run the toolkit locally to use it."
 
 
 # ── domain scans (background jobs) ────────────────────────────────────
@@ -168,7 +171,11 @@ def start_scan():
         return err(domain)
     raw = data.get("modules") or "all"
     requested = raw if isinstance(raw, list) else str(raw).split(",")
-    modules = jobs.ALL_MODULES if "all" in requested else [m for m in jobs.ALL_MODULES if m in requested]
+    modules = list(jobs.ALL_MODULES) if "all" in requested else [m for m in jobs.ALL_MODULES if m in requested]
+    if not app.config["ENABLE_PORT_SCAN"] and "ports" in modules:
+        modules.remove("ports")
+        if not modules:
+            return err(PORT_SCAN_OFF, 403)
     if not modules:
         return err("Choose at least one module")
     limit = app.config["DAILY_SCAN_QUOTA"]
@@ -311,6 +318,8 @@ def ip_geo():
 @login_required()
 @limiter.limit("20 per hour")
 def port_scan():
+    if not app.config["ENABLE_PORT_SCAN"]:
+        return err(PORT_SCAN_OFF, 403)
     raw = (body().get("host") or "").strip()
     looks_like_ip = bool(re.fullmatch(r"[0-9.]+|[0-9a-fA-F:]+", raw)) and any(c in raw for c in ".:")
     ok, host = validate_ip(raw) if looks_like_ip else validate_domain(raw)

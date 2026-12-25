@@ -132,8 +132,13 @@ def load_app_config() -> dict:
         "TRUST_PROXY": _int("TRUST_PROXY", 1 if IS_PRODUCTION else 0),
         "SCAN_WORKERS": _int("SCAN_WORKERS", 4),
         "DAILY_SCAN_QUOTA": _int("DAILY_SCAN_QUOTA", 50),
+        # Turn off on a public site: strangers could use it to scan hosts they don't own.
+        "ENABLE_PORT_SCAN": os.getenv("ENABLE_PORT_SCAN", "true").lower() == "true",
+        # Unfinished scans older than this are marked as interrupted at startup.
+        "STALE_SCAN_MINUTES": _int("STALE_SCAN_MINUTES", 60),
         "REQUIRE_EMAIL_VERIFICATION": os.getenv("REQUIRE_EMAIL_VERIFICATION", "false").lower() == "true",
-        "PUBLIC_BASE_URL": os.getenv("PUBLIC_BASE_URL", "http://127.0.0.1:5000").rstrip("/"),
+        "PUBLIC_BASE_URL": (os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")  # set by Render
+                            or "http://127.0.0.1:5000").rstrip("/"),
         # Email
         "SMTP_HOST": os.getenv("SMTP_HOST", ""),
         "SMTP_PORT": _int("SMTP_PORT", 587),

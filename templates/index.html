@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en" data-theme="midnight">
+<html lang="en" data-theme="midnight" data-port-scan="{{ 'on' if port_scan else 'off' }}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -85,13 +85,13 @@
       <!-- ═════════════════════════════ OSINT ═════════════════════════════ -->
       <section class="view" id="view-osint">
         <div class="page-head"><div><div class="eyebrow">Reconnaissance</div><h2 class="page-title">Domain footprint</h2>
-          <p class="page-sub">WHOIS, DNS, subdomains, emails, TLS, security headers, JavaScript secrets, open ports and Shodan host intel. Scans run in the background and are saved to your history.</p></div></div>
+          <p class="page-sub">WHOIS, DNS, subdomains, emails, TLS, security headers, JavaScript secrets,{{ " open ports" if port_scan }} and Shodan host intel. Scans run in the background and are saved to your history.</p></div></div>
         <div class="auth-slot"></div>
         <div class="panel"><div class="panel-body">
           <form class="form-row" id="osintForm">
             <input class="input" id="osintDomain" placeholder="target.com" aria-label="Target domain" autocomplete="off" spellcheck="false">
             <select class="select" id="osintModules" aria-label="Module preset">
-              <option value="all">Full scan · 9 modules</option>
+              <option value="all">Full scan · {{ 9 if port_scan else 8 }} modules</option>
               <option value="whois,dns">WHOIS + DNS</option>
               <option value="whois,dns,subdomains">Passive recon</option>
               <option value="ssl,headers,js">Security audit</option>
@@ -211,9 +211,10 @@
         <div class="auth-slot"></div>
         <div class="panel"><div class="panel-body">
           <form class="form-row" id="portForm">
-            <input class="input" id="portHost" placeholder="host you own, e.g. scanme.nmap.org" aria-label="Host" autocomplete="off" spellcheck="false">
-            <button class="btn btn-primary" type="submit" id="portBtn"><svg class="i i-sm"><use href="#i-radar"/></svg>Scan ports</button>
+            <input class="input" id="portHost"{{ "" if port_scan else " disabled" }} placeholder="host you own, e.g. scanme.nmap.org" aria-label="Host" autocomplete="off" spellcheck="false">
+            <button class="btn btn-primary" type="submit" id="portBtn"{{ "" if port_scan else " disabled" }}><svg class="i i-sm"><use href="#i-radar"/></svg>Scan ports</button>
           </form>
+          {% if not port_scan %}<div class="alert info"><div>Port scanning is turned off on this public site. Run the toolkit locally to use it.</div></div>{% endif %}
           <div class="hint">Scanning hosts without permission may be illegal where you live. <code>scanme.nmap.org</code> is provided by Nmap for testing.</div>
         </div></div>
         <div class="results" id="portResults"></div>
